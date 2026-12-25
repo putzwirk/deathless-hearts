@@ -4,17 +4,22 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-if [[ -z "${JAVA_HOME:-}" || ! -x "${JAVA_HOME}/bin/java" ]]; then
-    JAVA_HOME=""
-    for candidate in "$HOME/.jdks"/jdk-21* /usr/lib/jvm/java-21-* /usr/lib/jvm/temurin-21*; do
-        if [[ -x "$candidate/bin/java" ]]; then
+java_is_25() {
+    local home="$1"
+    [[ -x "$home/bin/java" ]] || return 1
+    "$home/bin/java" -version 2>&1 | grep -q 'version "25'
+}
+
+if [[ -z "${JAVA_HOME:-}" ]] || ! java_is_25 "$JAVA_HOME"; then
+    for candidate in "$HOME/.jdks"/jdk-25* /usr/lib/jvm/java-25-* /usr/lib/jvm/temurin-25*; do
+        if java_is_25 "$candidate"; then
             JAVA_HOME="$candidate"
             break
         fi
     done
 fi
-if [[ -z "${JAVA_HOME:-}" || ! -x "$JAVA_HOME/bin/java" ]]; then
-    echo "[visual-test] Set JAVA_HOME to a JDK 21 installation" >&2
+if [[ -z "${JAVA_HOME:-}" || ! -x "${JAVA_HOME}/bin/java" ]]; then
+    echo "[visual-test] Set JAVA_HOME to a JDK 25 installation" >&2
     exit 2
 fi
 export JAVA_HOME

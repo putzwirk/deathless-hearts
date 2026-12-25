@@ -1,6 +1,6 @@
 package com.putzwirk.deathless_hearts;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 public final class HeartRenderState {
@@ -9,6 +9,7 @@ public final class HeartRenderState {
     public static final float TINT_BLUE = 8.0F;
 
     private static final String VANILLA_NAMESPACE = "minecraft";
+    private static final String HEART_PATH_PREFIX = "hud/heart/";
     private static final int HEARTS_PER_ROW = 10;
     private static final int HEART_SPACING = 8;
 
@@ -51,13 +52,13 @@ public final class HeartRenderState {
         active = false;
     }
 
-    public static boolean applyTint(ResourceLocation sprite, int x, int y) {
+    public static boolean applyTint(Identifier sprite, int x, int y) {
         tinted = false;
         if (!active || purpleStart >= purpleEnd || rowHeight <= 0) {
             return false;
         }
         String path = sprite.getPath();
-        if (!sprite.getNamespace().equals(VANILLA_NAMESPACE) || !path.startsWith("hud/heart/")
+        if (!sprite.getNamespace().equals(VANILLA_NAMESPACE) || !path.startsWith(HEART_PATH_PREFIX)
                 || path.contains("container") || path.contains("absorbing")) {
             return false;
         }
@@ -75,6 +76,10 @@ public final class HeartRenderState {
         }
         tinted = true;
         return true;
+    }
+
+    public static Identifier purpleSprite(Identifier sprite) {
+        return Identifier.fromNamespaceAndPath(Constants.MOD_ID, "purple_heart/" + sprite.getPath().substring(HEART_PATH_PREFIX.length()));
     }
 
     public static boolean clearTint() {

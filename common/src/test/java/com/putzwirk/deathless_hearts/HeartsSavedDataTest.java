@@ -1,12 +1,12 @@
 package com.putzwirk.deathless_hearts;
 
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.NbtOps;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Method;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,7 +16,7 @@ class HeartsSavedDataTest {
     private static final UUID PLAYER_ID = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
 
     @Test
-    void saveLoadRoundTripsAllFields() throws Exception {
+    void saveLoadRoundTripsAllFields() {
         HeartsSavedData data = new HeartsSavedData();
         HeartsSavedData.Entry entry = data.get(PLAYER_ID);
         entry.bonus = 7;
@@ -24,17 +24,17 @@ class HeartsSavedDataTest {
         entry.lastWasdTick = 123_456_789L;
         entry.pendingBonusTick = 123_456_999L;
 
-        CompoundTag tag = data.save(new CompoundTag(), null);
+        CompoundTag tag = save(data);
 
-        ListTag list = tag.getList("players", Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty("players");
         assertEquals(1, list.size());
-        CompoundTag row = list.getCompound(0);
-        assertTrue(row.hasUUID("id"));
-        assertEquals(PLAYER_ID, row.getUUID("id"));
-        assertEquals(7, row.getInt("bonus"));
-        assertEquals(12_345_678_901L, row.getLong("ticks"));
-        assertEquals(123_456_789L, row.getLong("wasd"));
-        assertEquals(123_456_999L, row.getLong("pend"));
+        CompoundTag row = list.getCompoundOrEmpty(0);
+        assertTrue(row.contains("id"));
+        assertEquals(PLAYER_ID, UUIDUtil.CODEC.parse(NbtOps.INSTANCE, row.get("id")).getOrThrow());
+        assertEquals(7, row.getIntOr("bonus", -1));
+        assertEquals(12_345_678_901L, row.getLongOr("ticks", -1L));
+        assertEquals(123_456_789L, row.getLongOr("wasd", -1L));
+        assertEquals(123_456_999L, row.getLongOr("pend", -1L));
 
         HeartsSavedData loaded = load(tag);
         HeartsSavedData.Entry restored = loaded.get(PLAYER_ID);
@@ -45,7 +45,7 @@ class HeartsSavedDataTest {
     }
 
     @Test
-    void skipsRowsWithoutUuid() throws Exception {
+    void skipsRowsWithoutUuid() {
         CompoundTag tag = new CompoundTag();
         ListTag list = new ListTag();
         CompoundTag missingId = new CompoundTag();
@@ -53,7 +53,7 @@ class HeartsSavedDataTest {
         missingId.putLong("ticks", 99L);
         list.add(missingId);
         CompoundTag valid = new CompoundTag();
-        valid.putUUID("id", PLAYER_ID);
+        putUuid(valid, PLAYER_ID);
         valid.putInt("bonus", 3);
         valid.putLong("ticks", 42L);
         valid.putLong("wasd", 1000L);
@@ -68,24 +68,24 @@ class HeartsSavedDataTest {
         assertEquals(42L, entry.ticks);
         assertEquals(1000L, entry.lastWasdTick);
         assertEquals(2000L, entry.pendingBonusTick);
-        CompoundTag resaved = loaded.save(new CompoundTag(), null);
-        assertEquals(1, resaved.getList("players", Tag.TAG_COMPOUND).size());
+        CompoundTag resaved = save(loaded);
+        assertEquals(1, resaved.getListOrEmpty("players").size());
     }
 
     @Test
-    void loadsExistingNbtLayoutAndDefaultsMissingFields() throws Exception {
+    void loadsExistingNbtLayoutAndDefaultsMissingFields() {
         UUID secondId = UUID.fromString("123e4567-e89b-12d3-a456-426614174001");
         CompoundTag tag = new CompoundTag();
         ListTag list = new ListTag();
         CompoundTag full = new CompoundTag();
-        full.putUUID("id", PLAYER_ID);
+        putUuid(full, PLAYER_ID);
         full.putInt("bonus", 4);
         full.putLong("ticks", 999L);
         full.putLong("wasd", 1234L);
         full.putLong("pend", 5678L);
         list.add(full);
         CompoundTag minimal = new CompoundTag();
-        minimal.putUUID("id", secondId);
+        putUuid(minimal, secondId);
         list.add(minimal);
         tag.put("players", list);
 
@@ -103,18 +103,12 @@ class HeartsSavedDataTest {
         assertEquals(0L, empty.pendingBonusTick);
     }
 
-    private static HeartsSavedData load(CompoundTag tag) throws Exception {
-        Method load = HeartsSavedData.class.getDeclaredMethod("load", CompoundTag.class, HolderLookup.Provider.class);
-        load.setAccessible(true);
-        return (HeartsSavedData) load.invoke(null, tag, null);
-    }
-
     @Test
-    void migratesLegacyWallClockTimestamps() throws Exception {
+    void migratesLegacyWallClockTimestamps() {
         CompoundTag tag = new CompoundTag();
         ListTag list = new ListTag();
         CompoundTag row = new CompoundTag();
-        row.putUUID("id", PLAYER_ID);
+        putUuid(row, PLAYER_ID);
         row.putInt("bonus", 4);
         row.putLong("ticks", 77L);
         row.putLong("wasd", 1_700_000_000_123L);
@@ -129,5 +123,17 @@ class HeartsSavedDataTest {
         assertEquals(77L, entry.ticks);
         assertEquals(0L, entry.lastWasdTick);
         assertEquals(0L, entry.pendingBonusTick);
+    }
+
+    private static void putUuid(CompoundTag tag, UUID id) {
+        tag.put("id", new IntArrayTag(UUIDUtil.uuidToIntArray(id)));
+    }
+
+    private static CompoundTag save(HeartsSavedData data) {
+        return (CompoundTag) HeartsSavedData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+    }
+
+    private static HeartsSavedData load(CompoundTag tag) {
+        return HeartsSavedData.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
     }
 }
