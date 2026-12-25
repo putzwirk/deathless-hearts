@@ -1,15 +1,19 @@
 package com.putzwirk.deathless_hearts;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 public class HeartsSavedData extends SavedData {
@@ -22,11 +26,25 @@ public class HeartsSavedData extends SavedData {
     private static final String NBT_PENDING_BONUS = "pend";
     private static final long LEGACY_WALL_CLOCK_THRESHOLD = 1_000_000_000_000L;
 
+    private static final Codec<Row> ROW_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            UUIDUtil.CODEC.optionalFieldOf(NBT_ID).forGetter(Row::id),
+            Codec.INT.optionalFieldOf(NBT_BONUS, 0).forGetter(Row::bonus),
+            Codec.LONG.optionalFieldOf(NBT_TICKS, 0L).forGetter(Row::ticks),
+            Codec.LONG.optionalFieldOf(NBT_LAST_WASD, 0L).forGetter(Row::wasd),
+            Codec.LONG.optionalFieldOf(NBT_PENDING_BONUS, 0L).forGetter(Row::pend)
+    ).apply(instance, Row::new));
+
+    public static final Codec<HeartsSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            ROW_CODEC.listOf().optionalFieldOf(NBT_PLAYERS, List.of()).forGetter(HeartsSavedData::rows)
+    ).apply(instance, HeartsSavedData::fromRows));
+
+    public static final SavedDataType<HeartsSavedData> TYPE = new SavedDataType<>(
+            Identifier.fromNamespaceAndPath(Constants.MOD_ID, DATA_NAME), HeartsSavedData::new, CODEC, DataFixTypes.LEVEL);
+
     private final Map<UUID, Entry> entries = new HashMap<>();
 
     public static HeartsSavedData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
-                new Factory<>(HeartsSavedData::new, HeartsSavedData::load, DataFixTypes.LEVEL), DATA_NAME);
+        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
     public Entry get(UUID id) {
@@ -39,20 +57,27 @@ public class HeartsSavedData extends SavedData {
         }
     }
 
-    private static HeartsSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+    private List<Row> rows() {
+        List<Row> rows = new ArrayList<>(entries.size());
+        for (Map.Entry<UUID, Entry> mapEntry : entries.entrySet()) {
+            Entry entry = mapEntry.getValue();
+            rows.add(new Row(Optional.of(mapEntry.getKey()), entry.bonus, entry.ticks, entry.lastWasdTick, entry.pendingBonusTick));
+        }
+        return rows;
+    }
+
+    private static HeartsSavedData fromRows(List<Row> rows) {
         HeartsSavedData data = new HeartsSavedData();
-        ListTag list = tag.getList(NBT_PLAYERS, Tag.TAG_COMPOUND);
-        for (int i = 0; i < list.size(); i++) {
-            CompoundTag row = list.getCompound(i);
-            if (!row.hasUUID(NBT_ID)) {
+        for (Row row : rows) {
+            if (row.id().isEmpty()) {
                 continue;
             }
             Entry entry = new Entry();
-            entry.bonus = row.getInt(NBT_BONUS);
-            entry.ticks = row.getLong(NBT_TICKS);
-            entry.lastWasdTick = readTick(row.getLong(NBT_LAST_WASD));
-            entry.pendingBonusTick = readTick(row.getLong(NBT_PENDING_BONUS));
-            data.entries.put(row.getUUID(NBT_ID), entry);
+            entry.bonus = row.bonus();
+            entry.ticks = row.ticks();
+            entry.lastWasdTick = readTick(row.wasd());
+            entry.pendingBonusTick = readTick(row.pend());
+            data.entries.put(row.id().get(), entry);
         }
         return data;
     }
@@ -61,21 +86,7 @@ public class HeartsSavedData extends SavedData {
         return value > LEGACY_WALL_CLOCK_THRESHOLD ? 0L : value;
     }
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag list = new ListTag();
-        for (Map.Entry<UUID, Entry> mapEntry : entries.entrySet()) {
-            Entry entry = mapEntry.getValue();
-            CompoundTag row = new CompoundTag();
-            row.putUUID(NBT_ID, mapEntry.getKey());
-            row.putInt(NBT_BONUS, entry.bonus);
-            row.putLong(NBT_TICKS, entry.ticks);
-            row.putLong(NBT_LAST_WASD, entry.lastWasdTick);
-            row.putLong(NBT_PENDING_BONUS, entry.pendingBonusTick);
-            list.add(row);
-        }
-        tag.put(NBT_PLAYERS, list);
-        return tag;
+    private record Row(Optional<UUID> id, int bonus, long ticks, long wasd, long pend) {
     }
 
     public static class Entry {
