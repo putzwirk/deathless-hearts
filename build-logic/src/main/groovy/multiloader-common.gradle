@@ -14,7 +14,6 @@ java {
 }
 
 tasks.withType(Jar).configureEach {
-    exclude 'com/putzwirk/deathless_hearts/devtest/**'
     from(rootProject.file('LICENSE')) {
         rename { "${it}_${mod_name}" }
     }
