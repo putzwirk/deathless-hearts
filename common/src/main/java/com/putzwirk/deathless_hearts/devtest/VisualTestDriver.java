@@ -14,12 +14,13 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -45,12 +46,14 @@ public final class VisualTestDriver {
     private static final String[] SCENARIO_FILES = {
             "01-baseline.png", "02-bonus-timer.png", "03-gain-overlay.png", "04-max-health-modifier.png"
     };
-    private static final ResourceLocation MODIFIER_ID =
-            ResourceLocation.fromNamespaceAndPath("deathless_hearts", "visual_test_modifier");
+    private static final Identifier MODIFIER_ID =
+            Identifier.fromNamespaceAndPath("deathless_hearts", "visual_test_modifier");
     private static final long DEFAULT_TIMEOUT_MS = 90_000L;
     private static final int WARMUP_TICKS = 20;
     private static final long OVERLAY_CAPTURE_ELAPSED_MS = 270L;
     private static final long OVERLAY_CAPTURE_LIMIT_MS = 800L;
+    private static final long OVERLAY_TARGET_ELAPSED_MS = 380L;
+    private static final long OVERLAY_RETRY_MAX_ELAPSED_MS = 520L;
     private static final int PHASE_START = 0;
     private static final int PHASE_WORLD_LIST = 1;
     private static final int PHASE_CREATE_SCREEN = 2;
@@ -62,6 +65,7 @@ public final class VisualTestDriver {
     private static final int PHASE_SCENARIO_WAIT_OVERLAY = 8;
     private static final int PHASE_CLEANUP = 9;
     private static final int PHASE_FINISHED = 10;
+    private static final int PHASE_SCENARIO_WAIT_SCREENSHOT = 11;
 
     private static boolean initialized;
     private static boolean finished;
@@ -85,6 +89,12 @@ public final class VisualTestDriver {
     private static volatile boolean serverTaskDone;
     private static volatile String serverError;
     private static boolean cleanupSubmitted;
+    private static ScenarioRecord pendingCapture;
+    private static Path pendingCaptureFile;
+    private static int pendingCaptureIndex;
+    private static volatile boolean pendingCaptureDone;
+    private static volatile String pendingCaptureError;
+    private static long overlayAttemptRenderMs;
     private static final List<ScenarioRecord> records = new ArrayList<>();
 
     private VisualTestDriver() {
@@ -147,6 +157,7 @@ public final class VisualTestDriver {
         }
         globalTicks++;
         phaseTicks++;
+        mc.getToastManager().clear();
         if (phase != PHASE_WORLD_WARMUP && phase != PHASE_SCENARIO_WAIT_CLIENT && phase != PHASE_SCENARIO_WAIT_OVERLAY) {
             if (handleBlockingScreen(mc)) {
                 return;
@@ -162,6 +173,7 @@ public final class VisualTestDriver {
             case PHASE_SCENARIO_WAIT_SERVER -> stepScenarioWaitServer(mc);
             case PHASE_SCENARIO_WAIT_CLIENT -> stepScenarioWaitClient(mc);
             case PHASE_SCENARIO_WAIT_OVERLAY -> stepScenarioWaitOverlay(mc);
+            case PHASE_SCENARIO_WAIT_SCREENSHOT -> stepScenarioWaitScreenshot(mc);
             case PHASE_CLEANUP -> stepCleanup(mc);
             default -> finishSuccess();
         }
@@ -229,7 +241,7 @@ public final class VisualTestDriver {
         }
         log("world '" + EXISTING_WORLD_NAME + "' not found, opening CreateWorldScreen");
         if (!clickButton(selectScreen, "selectWorld.create")) {
-            CreateWorldScreen.openFresh(mc, selectScreen);
+            CreateWorldScreen.openFresh(mc, () -> mc.setScreen(selectScreen));
         }
         worldCreatedFresh = true;
         enterPhase(PHASE_CREATE_SCREEN);
@@ -416,16 +428,14 @@ public final class VisualTestDriver {
             return;
         }
         if (scenarioIndex == 2) {
-            GainOverlay.show();
+            long interval = Math.max(250L, HeartRenderState.lastRenderMs - HeartRenderState.previousRenderMs);
+            GainOverlay.showAt(HeartRenderState.lastRenderMs + interval - OVERLAY_TARGET_ELAPSED_MS);
+            overlayAttemptRenderMs = HeartRenderState.lastRenderMs;
             log("triggered gain overlay");
             enterPhase(PHASE_SCENARIO_WAIT_OVERLAY);
             return;
         }
-        ScenarioRecord record = captureScenario(mc, scenarioIndex);
-        records.add(record);
-        log("captured " + record.file + " " + record.width + "x" + record.height);
-        scenarioIndex++;
-        enterPhase(PHASE_SCENARIO_SETUP);
+        startCapture(mc, scenarioIndex);
     }
 
     private static boolean clientStateReady(Minecraft mc, int index) {
@@ -479,27 +489,28 @@ public final class VisualTestDriver {
     }
 
     private static void stepScenarioWaitOverlay(Minecraft mc) throws Exception {
-        long elapsed = GainOverlay.elapsedMs();
-        if (!GainOverlay.animating()) {
-            throw new IllegalStateException("gain overlay ended before capture, elapsed=" + elapsed);
-        }
-        if (elapsed < OVERLAY_CAPTURE_ELAPSED_MS) {
-            if (phaseTicks > 100) {
-                throw new IllegalStateException("timed out waiting for overlay elapsed=" + elapsed);
+        if (HeartRenderState.lastRenderMs == overlayAttemptRenderMs) {
+            if (phaseTicks > 200) {
+                throw new IllegalStateException("timed out waiting for overlay render");
             }
             return;
         }
-        if (elapsed > OVERLAY_CAPTURE_LIMIT_MS) {
-            throw new IllegalStateException("overlay capture missed window elapsed=" + elapsed);
+        long renderTime = HeartRenderState.lastRenderMs;
+        long elapsed = GainOverlay.elapsedMs(renderTime);
+        if (elapsed >= OVERLAY_CAPTURE_ELAPSED_MS && elapsed <= OVERLAY_RETRY_MAX_ELAPSED_MS) {
+            startCapture(mc, 2);
+            return;
         }
-        ScenarioRecord record = captureScenario(mc, 2);
-        records.add(record);
-        log("captured " + record.file + " overlayElapsedMs=" + record.overlayElapsedMs);
-        scenarioIndex++;
-        enterPhase(PHASE_SCENARIO_SETUP);
+        if (phaseTicks > 200) {
+            throw new IllegalStateException("timed out waiting for overlay elapsed=" + elapsed);
+        }
+        long interval = Math.max(250L, HeartRenderState.lastRenderMs - HeartRenderState.previousRenderMs);
+        GainOverlay.showAt(renderTime + interval - OVERLAY_TARGET_ELAPSED_MS);
+        overlayAttemptRenderMs = renderTime;
+        log("retimed gain overlay from elapsed=" + elapsed);
     }
 
-    private static ScenarioRecord captureScenario(Minecraft mc, int index) throws Exception {
+    private static void startCapture(Minecraft mc, int index) {
         assertScenarioState(mc, index);
         Path file = outDir.resolve(SCENARIO_FILES[index]);
         ScenarioRecord record = new ScenarioRecord();
@@ -527,28 +538,59 @@ public final class VisualTestDriver {
                 ? 0
                 : (int) Math.ceil(180 * Math.min(1.0F, record.timerProgress));
         if (index == 2) {
-            record.overlayElapsedMs = GainOverlay.elapsedMs();
-            record.overlayAnimating = GainOverlay.animating();
-            record.ringSize0 = GainOverlay.ringSize(0);
-            record.ringSize1 = GainOverlay.ringSize(1);
-            record.ringAlpha0 = GainOverlay.ringAlpha(0);
-            record.ringAlpha1 = GainOverlay.ringAlpha(1);
-            record.vignetteAlpha = GainOverlay.vignetteAlpha();
-            record.highlightFade = GainOverlay.highlightFade();
+            long renderTime = HeartRenderState.lastRenderMs;
+            record.overlayElapsedMs = GainOverlay.elapsedMs(renderTime);
+            record.overlayAnimating = GainOverlay.animating(renderTime);
+            record.ringSize0 = GainOverlay.ringSize(0, renderTime);
+            record.ringSize1 = GainOverlay.ringSize(1, renderTime);
+            record.ringAlpha0 = GainOverlay.ringAlpha(0, renderTime);
+            record.ringAlpha1 = GainOverlay.ringAlpha(1, renderTime);
+            record.vignetteAlpha = GainOverlay.vignetteAlpha(renderTime);
+            record.highlightFade = GainOverlay.highlightFade(renderTime);
         }
-        NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget());
-        try {
-            record.width = image.getWidth();
-            record.height = image.getHeight();
-            if (record.width <= 0 || record.height <= 0) {
-                throw new IllegalStateException("screenshot has invalid size " + record.width + "x" + record.height);
+        pendingCapture = record;
+        pendingCaptureFile = file;
+        pendingCaptureIndex = index;
+        pendingCaptureDone = false;
+        pendingCaptureError = null;
+        Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+            try {
+                record.width = image.getWidth();
+                record.height = image.getHeight();
+                if (record.width <= 0 || record.height <= 0) {
+                    throw new IllegalStateException("screenshot has invalid size " + record.width + "x" + record.height);
+                }
+                image.writeToFile(file.toFile());
+            } catch (Throwable throwable) {
+                pendingCaptureError = stackTrace(throwable);
+            } finally {
+                image.close();
+                pendingCaptureDone = true;
             }
-            image.writeToFile(file.toFile());
-        } finally {
-            image.close();
+        });
+        enterPhase(PHASE_SCENARIO_WAIT_SCREENSHOT);
+    }
+
+    private static void stepScenarioWaitScreenshot(Minecraft mc) throws Exception {
+        if (pendingCaptureError != null) {
+            throw new IllegalStateException("screenshot failed: " + pendingCaptureError);
         }
-        validateScreenshot(file);
-        return record;
+        if (!pendingCaptureDone) {
+            if (phaseTicks > 200) {
+                throw new IllegalStateException("screenshot timed out for " + SCENARIO_NAMES[pendingCaptureIndex]);
+            }
+            return;
+        }
+        validateScreenshot(pendingCaptureFile);
+        ScenarioRecord record = pendingCapture;
+        records.add(record);
+        if (pendingCaptureIndex == 2) {
+            log("captured " + record.file + " overlayElapsedMs=" + record.overlayElapsedMs);
+        } else {
+            log("captured " + record.file + " " + record.width + "x" + record.height);
+        }
+        scenarioIndex++;
+        enterPhase(PHASE_SCENARIO_SETUP);
     }
 
     private static void validateScreenshot(Path file) throws IOException {
@@ -607,14 +649,15 @@ public final class VisualTestDriver {
         check(HeartRenderState.baseX > 0 && HeartRenderState.baseY > 0 && HeartRenderState.rowHeight > 0,
                 "invalid heart layout " + HeartRenderState.baseX + "," + HeartRenderState.baseY + "," + HeartRenderState.rowHeight);
         if (index == 2) {
-            long elapsed = GainOverlay.elapsedMs();
-            check(GainOverlay.animating(), "gain overlay not animating at capture");
+            long renderTime = HeartRenderState.lastRenderMs;
+            long elapsed = GainOverlay.elapsedMs(renderTime);
+            check(GainOverlay.animating(renderTime), "gain overlay not animating at capture");
             check(elapsed >= 250L && elapsed <= OVERLAY_CAPTURE_LIMIT_MS,
                     "gain overlay elapsed out of range: " + elapsed);
-            check(GainOverlay.ringSize(0) > 0.0F && GainOverlay.ringSize(1) > 0.0F,
+            check(GainOverlay.ringSize(0, renderTime) > 0.0F && GainOverlay.ringSize(1, renderTime) > 0.0F,
                     "gain overlay rings not active");
-            check(GainOverlay.vignetteAlpha() > 0.0F, "gain overlay vignette not active");
-            check(GainOverlay.highlightFade() > 0.0F, "gain overlay highlight not active");
+            check(GainOverlay.vignetteAlpha(renderTime) > 0.0F, "gain overlay vignette not active");
+            check(GainOverlay.highlightFade(renderTime) > 0.0F, "gain overlay highlight not active");
         } else {
             check(!GainOverlay.animating(), "gain overlay still animating in " + SCENARIO_NAMES[index]);
         }
@@ -782,7 +825,7 @@ public final class VisualTestDriver {
                 }
             }
             if (!activeButtons.isEmpty()) {
-                activeButtons.get(activeButtons.size() - 1).onPress();
+                activeButtons.get(activeButtons.size() - 1).onPress(new KeyEvent(257, 0, 0));
                 log("dismissed AccessibilityOnboardingScreen");
                 return true;
             }
@@ -803,7 +846,7 @@ public final class VisualTestDriver {
         for (GuiEventListener child : screen.children()) {
             if (child instanceof Button button && button.active && button.visible
                     && hasTranslationKey(button.getMessage(), translationKey)) {
-                button.onPress();
+                button.onPress(new KeyEvent(257, 0, 0));
                 return true;
             }
         }
@@ -873,6 +916,7 @@ public final class VisualTestDriver {
             case PHASE_SCENARIO_WAIT_SERVER -> "scenario-wait-server";
             case PHASE_SCENARIO_WAIT_CLIENT -> "scenario-wait-client";
             case PHASE_SCENARIO_WAIT_OVERLAY -> "scenario-wait-overlay";
+            case PHASE_SCENARIO_WAIT_SCREENSHOT -> "scenario-wait-screenshot";
             case PHASE_CLEANUP -> "cleanup";
             default -> "finished";
         };

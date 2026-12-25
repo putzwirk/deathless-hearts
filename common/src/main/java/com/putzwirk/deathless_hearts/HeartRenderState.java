@@ -1,6 +1,6 @@
 package com.putzwirk.deathless_hearts;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 public final class HeartRenderState {
@@ -23,6 +23,8 @@ public final class HeartRenderState {
     public static int purpleEnd;
     public static int highlightX;
     public static int highlightY;
+    public static long previousRenderMs;
+    public static long lastRenderMs;
 
     private HeartRenderState() {
     }
@@ -51,7 +53,7 @@ public final class HeartRenderState {
         active = false;
     }
 
-    public static boolean applyTint(ResourceLocation sprite, int x, int y) {
+    public static boolean applyTint(Identifier sprite, int x, int y) {
         tinted = false;
         if (!active || purpleStart >= purpleEnd || rowHeight <= 0) {
             return false;

@@ -3,7 +3,6 @@ package com.putzwirk.deathless_hearts.mixin;
 import com.putzwirk.deathless_hearts.ClientState;
 import com.putzwirk.deathless_hearts.GainOverlayRenderer;
 import com.putzwirk.deathless_hearts.HeartRenderState;
-import com.putzwirk.deathless_hearts.TimerBarRenderer;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
@@ -27,16 +26,13 @@ public class MixinGuiHearts {
 
     @Inject(method = "render", at = @At("HEAD"))
     private void deathless_hearts$beginFrame(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+        HeartRenderState.previousRenderMs = HeartRenderState.lastRenderMs;
+        HeartRenderState.lastRenderMs = System.currentTimeMillis();
         HeartRenderState.hasHighlight = false;
     }
 
     @Inject(method = "render", at = @At("TAIL"))
     private void deathless_hearts$renderOverlays(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         GainOverlayRenderer.render(graphics);
-    }
-
-    @Inject(method = "renderExperienceBar", at = @At("TAIL"))
-    private void deathless_hearts$renderTimerBar(GuiGraphics graphics, int x, CallbackInfo ci) {
-        TimerBarRenderer.render(graphics, x, ClientState.timerProgress());
     }
 }

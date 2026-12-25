@@ -4,7 +4,8 @@ import com.putzwirk.deathless_hearts.network.Packets;
 import com.putzwirk.deathless_hearts.platform.services.IPlatformHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.nio.file.Path;
@@ -17,7 +18,7 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public boolean isDevelopmentEnvironment() {
-        return !FMLLoader.isProduction();
+        return !FMLEnvironment.isProduction();
     }
 
     @Override
@@ -37,6 +38,6 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public void sendMoveInput(boolean moving) {
-        PacketDistributor.sendToServer(new Packets.MoveInput(moving));
+        ClientPacketDistributor.sendToServer(new Packets.MoveInput(moving));
     }
 }

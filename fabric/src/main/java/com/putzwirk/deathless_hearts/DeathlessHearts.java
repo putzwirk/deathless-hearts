@@ -21,7 +21,7 @@ public class DeathlessHearts implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(DeathlessHeartsLogic::onServerTick);
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> DeathlessCommands.register(dispatcher));
         ServerPlayNetworking.registerGlobalReceiver(Packets.MoveInput.TYPE,
-                (payload, context) -> context.player().server.execute(
+                (payload, context) -> context.server().execute(
                         () -> DeathlessHeartsLogic.onMoveInput(context.player(), payload.moving())));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayer player) {

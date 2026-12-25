@@ -28,7 +28,7 @@ public final class GainOverlay {
         showAt(System.currentTimeMillis());
     }
 
-    static void showAt(long now) {
+    public static void showAt(long now) {
         startMs = now;
         soundStage = 0;
     }
@@ -37,7 +37,7 @@ public final class GainOverlay {
         return animating(System.currentTimeMillis());
     }
 
-    static boolean animating(long now) {
+    public static boolean animating(long now) {
         return elapsed(now) < END_MS;
     }
 
@@ -49,7 +49,7 @@ public final class GainOverlay {
         return vignetteAlpha(System.currentTimeMillis());
     }
 
-    static float vignetteAlpha(long now) {
+    public static float vignetteAlpha(long now) {
         long ms = elapsed(now);
         if (ms < 0L || ms >= VIGNETTE_FADE_IN_MS + VIGNETTE_FADE_OUT_MS) {
             return 0.0F;
@@ -64,7 +64,7 @@ public final class GainOverlay {
         return ringSize(index, System.currentTimeMillis());
     }
 
-    static float ringSize(int index, long now) {
+    public static float ringSize(int index, long now) {
         long ms = elapsed(now) - RING_DELAYS_MS[index];
         if (ms < 0L || ms >= RING_DURATION_MS) {
             return 0.0F;
@@ -76,7 +76,7 @@ public final class GainOverlay {
         return ringAlpha(index, System.currentTimeMillis());
     }
 
-    static float ringAlpha(int index, long now) {
+    public static float ringAlpha(int index, long now) {
         long ms = elapsed(now) - RING_DELAYS_MS[index];
         if (ms < 0L || ms >= RING_DURATION_MS) {
             return 0.0F;
@@ -88,7 +88,7 @@ public final class GainOverlay {
         return highlightFade(System.currentTimeMillis());
     }
 
-    static float highlightFade(long now) {
+    public static float highlightFade(long now) {
         long ms = elapsed(now);
         if (ms < 0L || ms >= END_MS) {
             return 0.0F;
@@ -126,7 +126,7 @@ public final class GainOverlay {
         return elapsedMs(System.currentTimeMillis());
     }
 
-    static long elapsedMs(long now) {
+    public static long elapsedMs(long now) {
         return elapsed(now);
     }
 
