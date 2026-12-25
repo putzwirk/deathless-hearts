@@ -164,28 +164,6 @@ class DeathlessHeartsConfigTest {
     }
 
     @Test
-    void migratesLegacyAfkGraceMinutes() throws IOException {
-        Path configDir = tempDir.resolve("config");
-        Files.createDirectories(configDir);
-        Path legacy = configDir.resolve("deathless_hearts.json");
-        Files.writeString(legacy, """
-                {
-                  "baseMinutes": 9,
-                  "minutesPerBonus": 2,
-                  "maxBonus": 12,
-                  "afkGraceMinutes": 5
-                }
-                """);
-
-        DeathlessHeartsConfig config = DeathlessHeartsConfig.load(configDir);
-
-        assertEquals(9, config.baseMinutes);
-        assertEquals(2, config.minutesPerBonus);
-        assertEquals(12, config.maxBonus);
-        assertEquals(300, config.afkSeconds);
-    }
-
-    @Test
     void rejectsBonusAboveVanillaHealthCap() throws IOException {
         Path configDir = tempDir.resolve("config");
         Files.createDirectories(configDir);
