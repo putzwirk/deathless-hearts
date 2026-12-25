@@ -13,7 +13,7 @@ logoFile = "assets/${mod_id}/icon.png"
 [[dependencies.${mod_id}]]
 modId = "forge"
 mandatory = true
-versionRange = "[${forge_version},)"
+versionRange = "[47,)"
 ordering = "NONE"
 side = "BOTH"
 
