@@ -2,9 +2,6 @@ package com.putzwirk.deathless_hearts;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.putzwirk.deathless_hearts.platform.Services;
 
 import java.io.IOException;
@@ -19,7 +16,6 @@ public class DeathlessHeartsConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String FILE_NAME = "deathless_hearts.jsonc";
     private static final String LEGACY_FILE_NAME = "deathless_hearts.json";
-    private static final String LEGACY_AFK_MINUTES = "afkGraceMinutes";
     private static final int MAX_SUPPORTED_BONUS = 1004;
     private static final String DEFAULT_TEMPLATE = """
             {
@@ -70,19 +66,7 @@ public class DeathlessHeartsConfig {
                 return new DeathlessHeartsConfig();
             }
             try (Reader reader = new StringReader(stripComments(contents))) {
-                JsonElement root = JsonParser.parseReader(reader);
-                if (!root.isJsonObject()) {
-                    Constants.LOG.warn("Ignoring invalid values in {}, using defaults", source);
-                    return new DeathlessHeartsConfig();
-                }
-                JsonObject object = root.getAsJsonObject();
-                if (object.has(LEGACY_AFK_MINUTES) && !object.has("afkSeconds")) {
-                    JsonElement legacyGrace = object.get(LEGACY_AFK_MINUTES);
-                    if (legacyGrace.isJsonPrimitive() && legacyGrace.getAsJsonPrimitive().isNumber()) {
-                        object.addProperty("afkSeconds", legacyGrace.getAsInt() * 60);
-                    }
-                }
-                DeathlessHeartsConfig parsed = GSON.fromJson(object, DeathlessHeartsConfig.class);
+                DeathlessHeartsConfig parsed = GSON.fromJson(reader, DeathlessHeartsConfig.class);
                 if (parsed != null && parsed.isValid()) {
                     return parsed;
                 }
