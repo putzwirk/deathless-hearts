@@ -2,6 +2,7 @@ package com.putzwirk.deathless_hearts;
 
 import com.putzwirk.deathless_hearts.network.Packets;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -18,7 +19,7 @@ public class DeathlessHearts {
         DeathlessHeartsCommon.init();
         NeoForge.EVENT_BUS.addListener(DeathlessHearts::onServerTick);
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> DeathlessCommands.register(event.getDispatcher()));
-        NeoForge.EVENT_BUS.addListener(DeathlessHearts::onDeath);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DeathlessHearts::onDeath);
         NeoForge.EVENT_BUS.addListener(DeathlessHearts::onRespawn);
         NeoForge.EVENT_BUS.addListener(DeathlessHearts::onLogin);
     }
@@ -42,6 +43,9 @@ public class DeathlessHearts {
     }
 
     private static void onDeath(LivingDeathEvent event) {
+        if (event.isCanceled()) {
+            return;
+        }
         if (event.getEntity() instanceof ServerPlayer player) {
             DeathlessHeartsLogic.onDeath(player);
         }

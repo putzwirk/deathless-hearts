@@ -6,13 +6,18 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 
 public final class DeathlessHeartsLogic {
-    private static final double BASE_HEALTH = 20.0;
-    private static final long BONUS_GRANT_DELAY_MS = 1000L;
+    private static final long BONUS_GRANT_DELAY_TICKS = 20L;
     private static final int SYNC_INTERVAL_TICKS = 20;
+    private static final long AFK_GRACE_TICKS = 5L;
+    private static final long TICKS_PER_SECOND = 20L;
+
+    public enum GrantResult {
+        GRANTED,
+        ALREADY_PENDING,
+        AT_MAX
+    }
 
     private DeathlessHeartsLogic() {
     }
@@ -20,13 +25,16 @@ public final class DeathlessHeartsLogic {
     public static void onServerTick(MinecraftServer server) {
         HeartsSavedData data = HeartsSavedData.get(server);
         DeathlessHeartsConfig config = DeathlessHeartsConfig.get();
-        long now = System.currentTimeMillis();
+        long now = server.overworld().getGameTime();
         boolean touched = false;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.isSpectator() || player.isDeadOrDying()) {
                 continue;
             }
             HeartsSavedData.Entry entry = data.get(player.getUUID());
+            if (clampBonus(player, entry, config)) {
+                touched = true;
+            }
             touched |= tickPlayer(player, entry, config, now);
             if (player.tickCount % SYNC_INTERVAL_TICKS == 0) {
                 syncPlayer(player, entry, config);
@@ -38,11 +46,11 @@ public final class DeathlessHeartsLogic {
     }
 
     private static boolean tickPlayer(ServerPlayer player, HeartsSavedData.Entry entry, DeathlessHeartsConfig config, long now) {
-        if (entry.pendingBonusAt != 0L) {
-            if (now < entry.pendingBonusAt) {
+        if (entry.pendingBonusTick != 0L) {
+            if (now < entry.pendingBonusTick) {
                 return false;
             }
-            entry.pendingBonusAt = 0L;
+            entry.pendingBonusTick = 0L;
             entry.ticks = 0L;
             if (entry.bonus < config.maxBonus) {
                 grantPendingBonus(player, entry, config);
@@ -52,7 +60,7 @@ public final class DeathlessHeartsLogic {
         if (!isAfk(entry, config, now) && entry.bonus < config.maxBonus) {
             entry.ticks++;
             if (entry.ticks >= config.ticksForBonus(entry.bonus)) {
-                entry.pendingBonusAt = now + BONUS_GRANT_DELAY_MS;
+                entry.pendingBonusTick = now + BONUS_GRANT_DELAY_TICKS;
             }
             return true;
         }
@@ -71,25 +79,28 @@ public final class DeathlessHeartsLogic {
     }
 
     public static void onMoveInput(ServerPlayer player, boolean moving) {
-        if (!moving) {
+        if (!moving || player.isDeadOrDying() || player.isSpectator()) {
             return;
         }
         HeartsSavedData data = HeartsSavedData.get(player.server);
         HeartsSavedData.Entry entry = data.get(player.getUUID());
-        entry.lastWasdMs = System.currentTimeMillis();
+        entry.lastWasdTick = player.server.overworld().getGameTime();
         data.setDirty();
     }
 
-    public static boolean grantBonus(ServerPlayer player) {
+    public static GrantResult grantBonus(ServerPlayer player) {
         DeathlessHeartsConfig config = DeathlessHeartsConfig.get();
         HeartsSavedData data = HeartsSavedData.get(player.server);
         HeartsSavedData.Entry entry = data.get(player.getUUID());
-        if (entry.bonus >= config.maxBonus || entry.pendingBonusAt != 0L) {
-            return false;
+        if (entry.bonus >= config.maxBonus) {
+            return GrantResult.AT_MAX;
         }
-        entry.pendingBonusAt = System.currentTimeMillis() + BONUS_GRANT_DELAY_MS;
+        if (entry.pendingBonusTick != 0L) {
+            return GrantResult.ALREADY_PENDING;
+        }
+        entry.pendingBonusTick = player.server.overworld().getGameTime() + BONUS_GRANT_DELAY_TICKS;
         data.setDirty();
-        return true;
+        return GrantResult.GRANTED;
     }
 
     public static void clearBonus(ServerPlayer player) {
@@ -97,7 +108,7 @@ public final class DeathlessHeartsLogic {
         HeartsSavedData.Entry entry = data.get(player.getUUID());
         entry.bonus = 0;
         entry.ticks = 0L;
-        entry.pendingBonusAt = 0L;
+        entry.pendingBonusTick = 0L;
         applyBonus(player, 0);
         Services.PLATFORM.sendTimerSync(player, 0.0F, 0);
         data.setDirty();
@@ -120,33 +131,47 @@ public final class DeathlessHeartsLogic {
     private static void initPlayer(ServerPlayer player) {
         HeartsSavedData data = HeartsSavedData.get(player.server);
         HeartsSavedData.Entry entry = data.get(player.getUUID());
-        entry.lastWasdMs = System.currentTimeMillis();
-        applyBonus(player, entry.bonus);
-        syncPlayer(player, entry, DeathlessHeartsConfig.get());
+        DeathlessHeartsConfig config = DeathlessHeartsConfig.get();
+        if (entry.lastWasdTick == 0L) {
+            entry.lastWasdTick = player.server.overworld().getGameTime();
+            data.setDirty();
+        }
+        BonusHealth.migrateLegacyBase(player, entry.bonus);
+        if (clampBonus(player, entry, config)) {
+            data.setDirty();
+        }
+        BonusHealth.apply(player, entry.bonus);
+        syncPlayer(player, entry, config);
+    }
+
+    private static boolean clampBonus(ServerPlayer player, HeartsSavedData.Entry entry, DeathlessHeartsConfig config) {
+        int capped = Math.max(0, Math.min(entry.bonus, config.maxBonus));
+        if (capped == entry.bonus) {
+            return false;
+        }
+        entry.bonus = capped;
+        entry.ticks = 0L;
+        entry.pendingBonusTick = 0L;
+        BonusHealth.apply(player, capped);
+        Services.PLATFORM.sendTimerSync(player, 0.0F, capped);
+        return true;
     }
 
     private static void applyBonus(ServerPlayer player, int bonus) {
-        AttributeInstance attribute = player.getAttribute(Attributes.MAX_HEALTH);
-        if (attribute != null) {
-            attribute.setBaseValue(BASE_HEALTH + bonus);
-        }
-        float maxHealth = player.getMaxHealth();
-        if (player.getHealth() > maxHealth) {
-            player.setHealth(maxHealth);
-        }
+        BonusHealth.apply(player, bonus);
     }
 
     private static boolean isAfk(HeartsSavedData.Entry entry, DeathlessHeartsConfig config, long now) {
         if (config.afkSeconds <= 0) {
             return false;
         }
-        return now - entry.lastWasdMs > (long) config.afkSeconds * 1000L;
+        long limit = (long) config.afkSeconds * TICKS_PER_SECOND + AFK_GRACE_TICKS;
+        return now - entry.lastWasdTick > limit;
     }
 
     private static void syncPlayer(ServerPlayer player, HeartsSavedData.Entry entry, DeathlessHeartsConfig config) {
-        AttributeInstance attribute = player.getAttribute(Attributes.MAX_HEALTH);
-        if (attribute != null && attribute.getBaseValue() != BASE_HEALTH + entry.bonus) {
-            applyBonus(player, entry.bonus);
+        if (!BonusHealth.matches(player, entry.bonus)) {
+            BonusHealth.apply(player, entry.bonus);
         }
         float progress = 0.0F;
         if (entry.bonus < config.maxBonus) {

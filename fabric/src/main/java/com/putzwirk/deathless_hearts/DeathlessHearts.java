@@ -23,11 +23,10 @@ public class DeathlessHearts implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(Packets.MoveInput.TYPE,
                 (payload, context) -> context.player().server.execute(
                         () -> DeathlessHeartsLogic.onMoveInput(context.player(), payload.moving())));
-        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayer player) {
                 DeathlessHeartsLogic.onDeath(player);
             }
-            return true;
         });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> DeathlessHeartsLogic.onRespawn(newPlayer));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> DeathlessHeartsLogic.onLogin(handler.getPlayer()));

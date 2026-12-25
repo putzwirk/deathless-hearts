@@ -1,7 +1,5 @@
 {
   "message.deathless_hearts.gain": "+1 bonus health! Next in %s. Don't die!",
-  "message.deathless_hearts.max": "Maximum bonus health reached. Stay alive!",
   "message.deathless_hearts.grant": "Granted +1 bonus health to %s",
-  "message.deathless_hearts.grant_max": "%s already has maximum bonus health",
-  "message.deathless_hearts.cleared_all": "Cleared bonus hearts of %s players"
+  "message.deathless_hearts.grant_max": "%s already has maximum bonus health"
 }

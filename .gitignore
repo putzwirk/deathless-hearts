@@ -17,3 +17,6 @@ bin
 .project
 eclipse
 *~
+__pycache__/
+*.pyc
+logs/

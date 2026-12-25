@@ -62,7 +62,7 @@ public final class HeartRenderState {
             return false;
         }
         int row = Math.round((baseY - y) / (float) rowHeight);
-        if (row < 1) {
+        if (row < 0) {
             return false;
         }
         int col = Math.round((x - baseX) / (float) HEART_SPACING);

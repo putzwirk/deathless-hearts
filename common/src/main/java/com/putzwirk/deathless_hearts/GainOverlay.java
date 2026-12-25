@@ -25,12 +25,20 @@ public final class GainOverlay {
     }
 
     public static void show() {
-        startMs = System.currentTimeMillis();
+        showAt(System.currentTimeMillis());
+    }
+
+    static void showAt(long now) {
+        startMs = now;
         soundStage = 0;
     }
 
     public static boolean animating() {
-        return elapsed() < END_MS;
+        return animating(System.currentTimeMillis());
+    }
+
+    static boolean animating(long now) {
+        return elapsed(now) < END_MS;
     }
 
     public static int ringCount() {
@@ -38,7 +46,11 @@ public final class GainOverlay {
     }
 
     public static float vignetteAlpha() {
-        long ms = elapsed();
+        return vignetteAlpha(System.currentTimeMillis());
+    }
+
+    static float vignetteAlpha(long now) {
+        long ms = elapsed(now);
         if (ms < 0L || ms >= VIGNETTE_FADE_IN_MS + VIGNETTE_FADE_OUT_MS) {
             return 0.0F;
         }
@@ -49,7 +61,11 @@ public final class GainOverlay {
     }
 
     public static float ringSize(int index) {
-        long ms = elapsed() - RING_DELAYS_MS[index];
+        return ringSize(index, System.currentTimeMillis());
+    }
+
+    static float ringSize(int index, long now) {
+        long ms = elapsed(now) - RING_DELAYS_MS[index];
         if (ms < 0L || ms >= RING_DURATION_MS) {
             return 0.0F;
         }
@@ -57,7 +73,11 @@ public final class GainOverlay {
     }
 
     public static float ringAlpha(int index) {
-        long ms = elapsed() - RING_DELAYS_MS[index];
+        return ringAlpha(index, System.currentTimeMillis());
+    }
+
+    static float ringAlpha(int index, long now) {
+        long ms = elapsed(now) - RING_DELAYS_MS[index];
         if (ms < 0L || ms >= RING_DURATION_MS) {
             return 0.0F;
         }
@@ -65,7 +85,11 @@ public final class GainOverlay {
     }
 
     public static float highlightFade() {
-        long ms = elapsed();
+        return highlightFade(System.currentTimeMillis());
+    }
+
+    static float highlightFade(long now) {
+        long ms = elapsed(now);
         if (ms < 0L || ms >= END_MS) {
             return 0.0F;
         }
@@ -80,7 +104,7 @@ public final class GainOverlay {
     }
 
     public static void tickSounds() {
-        long ms = elapsed();
+        long ms = elapsed(System.currentTimeMillis());
         if (ms < 0L) {
             return;
         }
@@ -99,13 +123,17 @@ public final class GainOverlay {
     }
 
     public static long elapsedMs() {
-        return elapsed();
+        return elapsedMs(System.currentTimeMillis());
     }
 
-    private static long elapsed() {
+    static long elapsedMs(long now) {
+        return elapsed(now);
+    }
+
+    private static long elapsed(long now) {
         if (startMs < 0L) {
             return Long.MAX_VALUE;
         }
-        return System.currentTimeMillis() - startMs;
+        return now - startMs;
     }
 }

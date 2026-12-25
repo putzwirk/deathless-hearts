@@ -19,7 +19,6 @@ public final class GainOverlayRenderer {
         if (!GainOverlay.animating()) {
             return;
         }
-        GainOverlay.tickSounds();
         renderVignette(graphics);
         renderHeartHighlight(graphics);
         RenderSystem.disableDepthTest();

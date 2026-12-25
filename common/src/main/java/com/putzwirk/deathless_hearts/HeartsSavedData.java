@@ -20,6 +20,7 @@ public class HeartsSavedData extends SavedData {
     private static final String NBT_TICKS = "ticks";
     private static final String NBT_LAST_WASD = "wasd";
     private static final String NBT_PENDING_BONUS = "pend";
+    private static final long LEGACY_WALL_CLOCK_THRESHOLD = 1_000_000_000_000L;
 
     private final Map<UUID, Entry> entries = new HashMap<>();
 
@@ -49,11 +50,15 @@ public class HeartsSavedData extends SavedData {
             Entry entry = new Entry();
             entry.bonus = row.getInt(NBT_BONUS);
             entry.ticks = row.getLong(NBT_TICKS);
-            entry.lastWasdMs = row.getLong(NBT_LAST_WASD);
-            entry.pendingBonusAt = row.getLong(NBT_PENDING_BONUS);
+            entry.lastWasdTick = readTick(row.getLong(NBT_LAST_WASD));
+            entry.pendingBonusTick = readTick(row.getLong(NBT_PENDING_BONUS));
             data.entries.put(row.getUUID(NBT_ID), entry);
         }
         return data;
+    }
+
+    private static long readTick(long value) {
+        return value > LEGACY_WALL_CLOCK_THRESHOLD ? 0L : value;
     }
 
     @Override
@@ -65,8 +70,8 @@ public class HeartsSavedData extends SavedData {
             row.putUUID(NBT_ID, mapEntry.getKey());
             row.putInt(NBT_BONUS, entry.bonus);
             row.putLong(NBT_TICKS, entry.ticks);
-            row.putLong(NBT_LAST_WASD, entry.lastWasdMs);
-            row.putLong(NBT_PENDING_BONUS, entry.pendingBonusAt);
+            row.putLong(NBT_LAST_WASD, entry.lastWasdTick);
+            row.putLong(NBT_PENDING_BONUS, entry.pendingBonusTick);
             list.add(row);
         }
         tag.put(NBT_PLAYERS, list);
@@ -76,7 +81,7 @@ public class HeartsSavedData extends SavedData {
     public static class Entry {
         public int bonus;
         public long ticks;
-        public long lastWasdMs;
-        public long pendingBonusAt;
+        public long lastWasdTick;
+        public long pendingBonusTick;
     }
 }

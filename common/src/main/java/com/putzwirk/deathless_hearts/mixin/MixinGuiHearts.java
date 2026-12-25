@@ -25,6 +25,11 @@ public class MixinGuiHearts {
         HeartRenderState.end();
     }
 
+    @Inject(method = "render", at = @At("HEAD"))
+    private void deathless_hearts$beginFrame(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+        HeartRenderState.hasHighlight = false;
+    }
+
     @Inject(method = "render", at = @At("TAIL"))
     private void deathless_hearts$renderOverlays(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         GainOverlayRenderer.render(graphics);

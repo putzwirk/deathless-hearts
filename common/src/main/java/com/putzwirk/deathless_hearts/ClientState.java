@@ -16,7 +16,10 @@ public final class ClientState {
     }
 
     public static void setTimerSync(float progress, int newBonus) {
-        long now = System.currentTimeMillis();
+        setTimerSync(System.currentTimeMillis(), progress, newBonus);
+    }
+
+    static void setTimerSync(long now, float progress, int newBonus) {
         float current = interpolated(now);
         boolean snap = newBonus != bonus || progress <= 0.0F || progress + 0.001F < toProgress;
         if (snap) {
@@ -32,7 +35,11 @@ public final class ClientState {
     }
 
     public static float timerProgress() {
-        return interpolated(System.currentTimeMillis());
+        return timerProgress(System.currentTimeMillis());
+    }
+
+    static float timerProgress(long now) {
+        return interpolated(now);
     }
 
     private static float interpolated(long now) {

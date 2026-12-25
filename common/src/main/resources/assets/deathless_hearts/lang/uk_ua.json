@@ -1,7 +1,0 @@
-{
-  "message.deathless_hearts.gain": "+1 до бонусного здоров'я! Наступне за %s. Не помирай!",
-  "message.deathless_hearts.max": "Досягнуто максимуму бонусного здоров'я. Тримайся!",
-  "message.deathless_hearts.grant": "Надано +1 до бонусного здоров'я гравцю %s",
-  "message.deathless_hearts.grant_max": "Гравець %s уже має максимум бонусного здоров'я",
-  "message.deathless_hearts.cleared_all": "Бонусні серця скинуто для гравців: %s"
-}

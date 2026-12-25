@@ -2,6 +2,9 @@ package com.putzwirk.deathless_hearts;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.putzwirk.deathless_hearts.platform.Services;
 
 import java.io.IOException;
@@ -10,11 +13,14 @@ import java.io.StringReader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 
 public class DeathlessHeartsConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String FILE_NAME = "deathless_hearts.jsonc";
     private static final String LEGACY_FILE_NAME = "deathless_hearts.json";
+    private static final String LEGACY_AFK_MINUTES = "afkGraceMinutes";
+    private static final int MAX_SUPPORTED_BONUS = 1004;
     private static final String DEFAULT_TEMPLATE = """
             {
               // Minutes of active playtime before the first bonus heart.
@@ -48,7 +54,10 @@ public class DeathlessHeartsConfig {
     }
 
     private static DeathlessHeartsConfig load() {
-        Path configDir = Services.PLATFORM.getConfigDir();
+        return load(Services.PLATFORM.getConfigDir());
+    }
+
+    static DeathlessHeartsConfig load(Path configDir) {
         Path file = configDir.resolve(FILE_NAME);
         Path legacy = configDir.resolve(LEGACY_FILE_NAME);
         Path source = Files.isRegularFile(file) ? file : Files.isRegularFile(legacy) ? legacy : null;
@@ -61,7 +70,19 @@ public class DeathlessHeartsConfig {
                 return new DeathlessHeartsConfig();
             }
             try (Reader reader = new StringReader(stripComments(contents))) {
-                DeathlessHeartsConfig parsed = GSON.fromJson(reader, DeathlessHeartsConfig.class);
+                JsonElement root = JsonParser.parseReader(reader);
+                if (!root.isJsonObject()) {
+                    Constants.LOG.warn("Ignoring invalid values in {}, using defaults", source);
+                    return new DeathlessHeartsConfig();
+                }
+                JsonObject object = root.getAsJsonObject();
+                if (object.has(LEGACY_AFK_MINUTES) && !object.has("afkSeconds")) {
+                    JsonElement legacyGrace = object.get(LEGACY_AFK_MINUTES);
+                    if (legacyGrace.isJsonPrimitive() && legacyGrace.getAsJsonPrimitive().isNumber()) {
+                        object.addProperty("afkSeconds", legacyGrace.getAsInt() * 60);
+                    }
+                }
+                DeathlessHeartsConfig parsed = GSON.fromJson(object, DeathlessHeartsConfig.class);
                 if (parsed != null && parsed.isValid()) {
                     return parsed;
                 }
@@ -76,7 +97,7 @@ public class DeathlessHeartsConfig {
         try {
             Files.createDirectories(file.getParent());
             try (Writer writer = Files.newBufferedWriter(file)) {
-                writer.write(DEFAULT_TEMPLATE.formatted(fresh.baseMinutes, fresh.minutesPerBonus, fresh.maxBonus, fresh.afkSeconds));
+                writer.write(String.format(Locale.ROOT, DEFAULT_TEMPLATE, fresh.baseMinutes, fresh.minutesPerBonus, fresh.maxBonus, fresh.afkSeconds));
             }
         } catch (IOException e) {
             Constants.LOG.warn("Could not write default {}", file, e);
@@ -124,11 +145,14 @@ public class DeathlessHeartsConfig {
     }
 
     private boolean isValid() {
-        return baseMinutes > 0 && minutesPerBonus >= 0 && maxBonus >= 0 && afkSeconds >= 0;
+        return baseMinutes > 0 && minutesPerBonus >= 0 && maxBonus >= 0 && maxBonus <= MAX_SUPPORTED_BONUS && afkSeconds >= 0;
     }
 
     public long ticksForBonus(int currentBonus) {
         long minutes = (long) baseMinutes + (long) minutesPerBonus * currentBonus;
-        return minutes * 60L * 20L;
+        if (minutes > Long.MAX_VALUE / 1200L) {
+            return Long.MAX_VALUE;
+        }
+        return minutes * 1200L;
     }
 }

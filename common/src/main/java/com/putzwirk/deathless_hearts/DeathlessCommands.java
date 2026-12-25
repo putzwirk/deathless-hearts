@@ -27,11 +27,16 @@ public final class DeathlessCommands {
 
     private static int grant(CommandSourceStack source, ServerPlayer player) {
         String playerName = player.getGameProfile().getName();
-        if (DeathlessHeartsLogic.grantBonus(player)) {
+        DeathlessHeartsLogic.GrantResult result = DeathlessHeartsLogic.grantBonus(player);
+        if (result == DeathlessHeartsLogic.GrantResult.GRANTED) {
             source.sendSuccess(() -> Component.translatable("message.deathless_hearts.grant", playerName), true);
             return 1;
         }
-        source.sendFailure(Component.translatable("message.deathless_hearts.grant_max", playerName));
+        if (result == DeathlessHeartsLogic.GrantResult.AT_MAX) {
+            source.sendFailure(Component.translatable("message.deathless_hearts.grant_max", playerName));
+        } else {
+            source.sendFailure(Component.literal("Bonus grant already pending for " + playerName));
+        }
         return 0;
     }
 
@@ -40,7 +45,7 @@ public final class DeathlessCommands {
             DeathlessHeartsLogic.clearBonus(player);
         }
         int count = players.size();
-        source.sendSuccess(() -> Component.translatable("message.deathless_hearts.cleared_all", count), true);
+        source.sendSuccess(() -> Component.literal("Cleared bonus hearts of " + count), true);
         return count;
     }
 }
