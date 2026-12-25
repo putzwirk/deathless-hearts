@@ -1,0 +1,16 @@
+[
+  {
+    "modid": "deathless_hearts",
+    "name": "Deathless Hearts",
+    "description": "Rewards players with extra hearts the longer they survive.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "",
+    "updateUrl": "",
+    "authorList": ["Putzwirk"],
+    "credits": "",
+    "logoFile": "assets/deathless_hearts/icon.png",
+    "screenshots": [],
+    "dependencies": []
+  }
+]

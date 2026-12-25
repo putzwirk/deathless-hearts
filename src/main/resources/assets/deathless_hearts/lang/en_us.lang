@@ -1,0 +1,3 @@
+message.deathless_hearts.gain=+1 bonus health! Next in %s. Don't die!
+message.deathless_hearts.grant=Granted +1 bonus health to %s
+message.deathless_hearts.grant_max=%s already has maximum bonus health
