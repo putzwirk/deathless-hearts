@@ -14,7 +14,7 @@ public class MixinGuiGraphics {
     @Inject(method = "blitSprite(Lnet/minecraft/resources/ResourceLocation;IIII)V", at = @At("HEAD"))
     private void deathless_hearts$tintBonusHeart(ResourceLocation sprite, int x, int y, int width, int height, CallbackInfo ci) {
         HeartRenderState.tinted = false;
-        if (!HeartRenderState.active || HeartRenderState.bonusSlots <= 0 || HeartRenderState.rowHeight <= 0) {
+        if (!HeartRenderState.active || HeartRenderState.purpleStart >= HeartRenderState.purpleEnd || HeartRenderState.rowHeight <= 0) {
             return;
         }
         String path = sprite.getPath();
@@ -31,7 +31,7 @@ public class MixinGuiGraphics {
             return;
         }
         int slot = row * 10 + col;
-        if (slot < 10 || slot >= 10 + HeartRenderState.bonusSlots || slot >= HeartRenderState.heartCount) {
+        if (slot < HeartRenderState.purpleStart || slot >= HeartRenderState.purpleEnd) {
             return;
         }
         HeartRenderState.tinted = true;

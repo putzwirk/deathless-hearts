@@ -7,5 +7,6 @@ public class HeartRenderState {
     public static int baseY;
     public static int rowHeight;
     public static int heartCount;
-    public static int bonusSlots;
+    public static int purpleStart;
+    public static int purpleEnd;
 }

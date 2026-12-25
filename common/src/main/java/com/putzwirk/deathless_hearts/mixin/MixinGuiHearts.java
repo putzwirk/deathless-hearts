@@ -32,17 +32,19 @@ public class MixinGuiHearts {
     private void deathless_hearts$trackNewestHeart(GuiGraphics graphics, Player player, int x, int y, int height, int offsetHeartIndex, float maxHealth, int currentHealth, int displayHealth, int absorptionAmount, boolean renderHighlight, CallbackInfo ci) {
         int hearts = Mth.ceil(maxHealth / 2.0F);
         int bonus = ClientState.bonus();
-        int bonusSlots = (bonus + 1) / 2;
+        float normalHealth = maxHealth - bonus;
+        int purpleStart = bonus > 0 ? Math.max(0, (int) Math.floor(normalHealth / 2.0F)) : hearts;
         HeartRenderState.active = true;
         HeartRenderState.tinted = false;
         HeartRenderState.baseX = x;
         HeartRenderState.baseY = y;
         HeartRenderState.rowHeight = height;
         HeartRenderState.heartCount = hearts;
-        HeartRenderState.bonusSlots = bonusSlots;
+        HeartRenderState.purpleStart = purpleStart;
+        HeartRenderState.purpleEnd = hearts;
         this.deathless_hearts$newestSlot = -1L;
         if (bonus > 0) {
-            int slot = 10 + bonusSlots - 1;
+            int slot = hearts - 1;
             int px = x + (slot % 10) * 8;
             int py = y - (slot / 10) * height;
             this.deathless_hearts$newestSlot = (((long) px) << 32) | (py & 0xffffffffL);
