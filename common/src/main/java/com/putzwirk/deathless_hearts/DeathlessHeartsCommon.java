@@ -2,7 +2,9 @@ package com.putzwirk.deathless_hearts;
 
 import com.putzwirk.deathless_hearts.platform.Services;
 
-public class DeathlessHeartsCommon {
+public final class DeathlessHeartsCommon {
+    private DeathlessHeartsCommon() {
+    }
 
     public static void init() {
         DeathlessHeartsConfig config = DeathlessHeartsConfig.get();

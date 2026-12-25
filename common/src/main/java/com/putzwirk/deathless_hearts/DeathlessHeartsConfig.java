@@ -27,7 +27,7 @@ public class DeathlessHeartsConfig {
               "afkSeconds": %d
             }
             """;
-    private static DeathlessHeartsConfig loaded;
+    private static volatile DeathlessHeartsConfig loaded;
 
     public int baseMinutes = 15;
     public int minutesPerBonus = 3;
@@ -35,10 +35,16 @@ public class DeathlessHeartsConfig {
     public int afkSeconds = 60;
 
     public static DeathlessHeartsConfig get() {
-        if (loaded == null) {
-            loaded = load();
+        DeathlessHeartsConfig config = loaded;
+        if (config != null) {
+            return config;
         }
-        return loaded;
+        synchronized (DeathlessHeartsConfig.class) {
+            if (loaded == null) {
+                loaded = load();
+            }
+            return loaded;
+        }
     }
 
     private static DeathlessHeartsConfig load() {
@@ -47,14 +53,24 @@ public class DeathlessHeartsConfig {
         Path legacy = configDir.resolve(LEGACY_FILE_NAME);
         Path source = Files.isRegularFile(file) ? file : Files.isRegularFile(legacy) ? legacy : null;
         if (source != null) {
-            try (Reader reader = new StringReader(stripComments(Files.readString(source)))) {
+            String contents;
+            try {
+                contents = Files.readString(source);
+            } catch (IOException e) {
+                Constants.LOG.warn("Could not read {}, using defaults", source, e);
+                return new DeathlessHeartsConfig();
+            }
+            try (Reader reader = new StringReader(stripComments(contents))) {
                 DeathlessHeartsConfig parsed = GSON.fromJson(reader, DeathlessHeartsConfig.class);
                 if (parsed != null && parsed.isValid()) {
                     return parsed;
                 }
             } catch (Exception e) {
-                Constants.LOG.warn("Could not read {}, using defaults", source, e);
+                Constants.LOG.warn("Could not parse {}, using defaults", source, e);
+                return new DeathlessHeartsConfig();
             }
+            Constants.LOG.warn("Ignoring invalid values in {}, using defaults", source);
+            return new DeathlessHeartsConfig();
         }
         DeathlessHeartsConfig fresh = new DeathlessHeartsConfig();
         try {
@@ -72,36 +88,36 @@ public class DeathlessHeartsConfig {
         StringBuilder out = new StringBuilder(text.length());
         boolean inString = false;
         boolean escaped = false;
-        int i = 0;
-        while (i < text.length()) {
-            char c = text.charAt(i);
+        int index = 0;
+        while (index < text.length()) {
+            char current = text.charAt(index);
             if (inString) {
-                out.append(c);
+                out.append(current);
                 if (escaped) {
                     escaped = false;
-                } else if (c == '\\') {
+                } else if (current == '\\') {
                     escaped = true;
-                } else if (c == '"') {
+                } else if (current == '"') {
                     inString = false;
                 }
-                i++;
-            } else if (c == '"') {
+                index++;
+            } else if (current == '"') {
                 inString = true;
-                out.append(c);
-                i++;
-            } else if (c == '/' && i + 1 < text.length() && text.charAt(i + 1) == '/') {
-                while (i < text.length() && text.charAt(i) != '\n') {
-                    i++;
+                out.append(current);
+                index++;
+            } else if (current == '/' && index + 1 < text.length() && text.charAt(index + 1) == '/') {
+                while (index < text.length() && text.charAt(index) != '\n') {
+                    index++;
                 }
-            } else if (c == '/' && i + 1 < text.length() && text.charAt(i + 1) == '*') {
-                i += 2;
-                while (i + 1 < text.length() && !(text.charAt(i) == '*' && text.charAt(i + 1) == '/')) {
-                    i++;
+            } else if (current == '/' && index + 1 < text.length() && text.charAt(index + 1) == '*') {
+                index += 2;
+                while (index + 1 < text.length() && !(text.charAt(index) == '*' && text.charAt(index + 1) == '/')) {
+                    index++;
                 }
-                i += 2;
+                index += 2;
             } else {
-                out.append(c);
-                i++;
+                out.append(current);
+                index++;
             }
         }
         return out.toString();
@@ -112,6 +128,7 @@ public class DeathlessHeartsConfig {
     }
 
     public long ticksForBonus(int currentBonus) {
-        return (long) (baseMinutes + minutesPerBonus * currentBonus) * 60L * 20L;
+        long minutes = (long) baseMinutes + (long) minutesPerBonus * currentBonus;
+        return minutes * 60L * 20L;
     }
 }

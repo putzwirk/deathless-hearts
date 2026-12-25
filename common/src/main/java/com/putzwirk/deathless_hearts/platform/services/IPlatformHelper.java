@@ -5,10 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import java.nio.file.Path;
 
 public interface IPlatformHelper {
-
     String getPlatformName();
-
-    boolean isModLoaded(String modId);
 
     boolean isDevelopmentEnvironment();
 

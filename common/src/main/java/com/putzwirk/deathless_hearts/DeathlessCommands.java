@@ -9,7 +9,9 @@ import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Collection;
 
-public class DeathlessCommands {
+public final class DeathlessCommands {
+    private DeathlessCommands() {
+    }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("deathless")
@@ -18,35 +20,26 @@ public class DeathlessCommands {
                         .then(Commands.argument("target", EntityArgument.player())
                                 .executes(context -> grant(context.getSource(), EntityArgument.getPlayer(context, "target")))))
                 .then(Commands.literal("clear")
-                        .executes(context -> clearAll(context.getSource()))
+                        .executes(context -> clear(context.getSource(), context.getSource().getServer().getPlayerList().getPlayers()))
                         .then(Commands.argument("targets", EntityArgument.players())
-                                .executes(context -> clearTargets(context.getSource(), EntityArgument.getPlayers(context, "targets"))))));
+                                .executes(context -> clear(context.getSource(), EntityArgument.getPlayers(context, "targets"))))));
     }
 
     private static int grant(CommandSourceStack source, ServerPlayer player) {
+        String playerName = player.getGameProfile().getName();
         if (DeathlessHeartsLogic.grantBonus(player)) {
-            source.sendSuccess(() -> Component.translatable("message.deathless_hearts.grant", player.getGameProfile().getName()), true);
+            source.sendSuccess(() -> Component.translatable("message.deathless_hearts.grant", playerName), true);
             return 1;
         }
-        source.sendFailure(Component.translatable("message.deathless_hearts.grant_max", player.getGameProfile().getName()));
+        source.sendFailure(Component.translatable("message.deathless_hearts.grant_max", playerName));
         return 0;
     }
 
-    private static int clearAll(CommandSourceStack source) {
-        Collection<ServerPlayer> players = source.getServer().getPlayerList().getPlayers();
+    private static int clear(CommandSourceStack source, Collection<ServerPlayer> players) {
         for (ServerPlayer player : players) {
             DeathlessHeartsLogic.clearBonus(player);
         }
         int count = players.size();
-        source.sendSuccess(() -> Component.translatable("message.deathless_hearts.cleared_all", count), true);
-        return count;
-    }
-
-    private static int clearTargets(CommandSourceStack source, Collection<ServerPlayer> targets) {
-        for (ServerPlayer player : targets) {
-            DeathlessHeartsLogic.clearBonus(player);
-        }
-        int count = targets.size();
         source.sendSuccess(() -> Component.translatable("message.deathless_hearts.cleared_all", count), true);
         return count;
     }

@@ -1,32 +1,33 @@
 package com.putzwirk.deathless_hearts;
 
-public class ClientState {
-    private static volatile float fromProgress;
-    private static volatile float toProgress;
-    private static volatile long startMs;
-    private static volatile long lastSyncMs;
-    private static volatile long durationMs = 1000L;
-    private static volatile int bonus;
+public final class ClientState {
+    private static final long DEFAULT_DURATION_MS = 1000L;
+    private static final long MIN_DURATION_MS = 250L;
+    private static final long MAX_DURATION_MS = 2000L;
 
-    public static synchronized void setTimerSync(float progress, int newBonus) {
+    private static float fromProgress;
+    private static float toProgress;
+    private static long startMs;
+    private static long lastSyncMs;
+    private static long durationMs = DEFAULT_DURATION_MS;
+    private static int bonus;
+
+    private ClientState() {
+    }
+
+    public static void setTimerSync(float progress, int newBonus) {
         long now = System.currentTimeMillis();
         float current = interpolated(now);
         boolean snap = newBonus != bonus || progress <= 0.0F || progress + 0.001F < toProgress;
         if (snap) {
-            fromProgress = progress;
-            toProgress = progress;
-            startMs = now;
-            lastSyncMs = now;
-            durationMs = 1000L;
-        } else {
-            if (lastSyncMs != 0L) {
-                durationMs = Math.max(250L, Math.min(2000L, now - lastSyncMs));
-            }
-            fromProgress = current;
-            toProgress = progress;
-            startMs = now;
-            lastSyncMs = now;
+            durationMs = DEFAULT_DURATION_MS;
+        } else if (lastSyncMs != 0L) {
+            durationMs = Math.max(MIN_DURATION_MS, Math.min(MAX_DURATION_MS, now - lastSyncMs));
         }
+        fromProgress = snap ? progress : current;
+        toProgress = progress;
+        startMs = now;
+        lastSyncMs = now;
         bonus = newBonus;
     }
 
@@ -35,29 +36,27 @@ public class ClientState {
     }
 
     private static float interpolated(long now) {
-        float from = fromProgress;
-        float to = toProgress;
         long elapsed = now - startMs;
         if (elapsed <= 0L) {
-            return from;
+            return fromProgress;
         }
         if (elapsed >= durationMs) {
-            return to;
+            return toProgress;
         }
         float t = (float) elapsed / (float) durationMs;
-        return from + (to - from) * t;
+        return fromProgress + (toProgress - fromProgress) * t;
     }
 
     public static int bonus() {
         return bonus;
     }
 
-    public static synchronized void reset() {
+    public static void reset() {
         fromProgress = 0.0F;
         toProgress = 0.0F;
         startMs = 0L;
         lastSyncMs = 0L;
-        durationMs = 1000L;
+        durationMs = DEFAULT_DURATION_MS;
         bonus = 0;
     }
 }

@@ -1,24 +1,27 @@
 package com.putzwirk.deathless_hearts;
 
-public class Tween {
-    public static float clamp01(float v) {
-        return v < 0.0f ? 0.0f : Math.min(1.0f, v);
+public final class Tween {
+    private Tween() {
+    }
+
+    public static float clamp01(float value) {
+        return value < 0.0F ? 0.0F : Math.min(1.0F, value);
     }
 
     public static float easeInOutCubic(float t) {
-        t = clamp01(t);
-        if (t < 0.5f) {
-            return 4.0f * t * t * t;
+        float clamped = clamp01(t);
+        if (clamped < 0.5F) {
+            return 4.0F * clamped * clamped * clamped;
         }
-        float u = -2.0f * t + 2.0f;
-        return 1.0f - u * u * u / 2.0f;
+        float u = -2.0F * clamped + 2.0F;
+        return 1.0F - u * u * u / 2.0F;
     }
 
     public static float easeOutExpo(float t) {
-        t = clamp01(t);
-        if (t >= 1.0f) {
-            return 1.0f;
+        float clamped = clamp01(t);
+        if (clamped >= 1.0F) {
+            return 1.0F;
         }
-        return 1.0f - (float) Math.pow(2.0, -10.0f * t);
+        return 1.0F - (float) Math.pow(2.0, -10.0F * clamped);
     }
 }

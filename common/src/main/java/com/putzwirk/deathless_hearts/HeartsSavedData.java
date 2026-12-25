@@ -4,6 +4,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -12,12 +13,19 @@ import java.util.Map;
 import java.util.UUID;
 
 public class HeartsSavedData extends SavedData {
-    private static final String KEY = "deathless_hearts";
+    private static final String DATA_NAME = "deathless_hearts";
+    private static final String NBT_PLAYERS = "players";
+    private static final String NBT_ID = "id";
+    private static final String NBT_BONUS = "bonus";
+    private static final String NBT_TICKS = "ticks";
+    private static final String NBT_LAST_WASD = "wasd";
+    private static final String NBT_PENDING_BONUS = "pend";
+
     private final Map<UUID, Entry> entries = new HashMap<>();
 
-    public static HeartsSavedData get(net.minecraft.server.MinecraftServer server) {
+    public static HeartsSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(
-                new Factory<>(HeartsSavedData::new, HeartsSavedData::load, DataFixTypes.LEVEL), KEY);
+                new Factory<>(HeartsSavedData::new, HeartsSavedData::load, DataFixTypes.LEVEL), DATA_NAME);
     }
 
     public Entry get(UUID id) {
@@ -30,19 +38,20 @@ public class HeartsSavedData extends SavedData {
         }
     }
 
-    public static HeartsSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static HeartsSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
         HeartsSavedData data = new HeartsSavedData();
-        ListTag list = tag.getList("players", Tag.TAG_COMPOUND);
+        ListTag list = tag.getList(NBT_PLAYERS, Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag row = list.getCompound(i);
-            if (row.hasUUID("id")) {
-                Entry entry = new Entry();
-                entry.bonus = row.getInt("bonus");
-                entry.ticks = row.getLong("ticks");
-                entry.lastWasdMs = row.getLong("wasd");
-                entry.pendingBonusAt = row.getLong("pend");
-                data.entries.put(row.getUUID("id"), entry);
+            if (!row.hasUUID(NBT_ID)) {
+                continue;
             }
+            Entry entry = new Entry();
+            entry.bonus = row.getInt(NBT_BONUS);
+            entry.ticks = row.getLong(NBT_TICKS);
+            entry.lastWasdMs = row.getLong(NBT_LAST_WASD);
+            entry.pendingBonusAt = row.getLong(NBT_PENDING_BONUS);
+            data.entries.put(row.getUUID(NBT_ID), entry);
         }
         return data;
     }
@@ -50,16 +59,17 @@ public class HeartsSavedData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
-        for (Map.Entry<UUID, Entry> e : entries.entrySet()) {
+        for (Map.Entry<UUID, Entry> mapEntry : entries.entrySet()) {
+            Entry entry = mapEntry.getValue();
             CompoundTag row = new CompoundTag();
-            row.putUUID("id", e.getKey());
-            row.putInt("bonus", e.getValue().bonus);
-            row.putLong("ticks", e.getValue().ticks);
-            row.putLong("wasd", e.getValue().lastWasdMs);
-            row.putLong("pend", e.getValue().pendingBonusAt);
+            row.putUUID(NBT_ID, mapEntry.getKey());
+            row.putInt(NBT_BONUS, entry.bonus);
+            row.putLong(NBT_TICKS, entry.ticks);
+            row.putLong(NBT_LAST_WASD, entry.lastWasdMs);
+            row.putLong(NBT_PENDING_BONUS, entry.pendingBonusAt);
             list.add(row);
         }
-        tag.put("players", list);
+        tag.put(NBT_PLAYERS, list);
         return tag;
     }
 

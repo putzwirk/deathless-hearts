@@ -1,6 +1,9 @@
 package com.putzwirk.deathless_hearts;
 
-public class ClientHooks {
+public final class ClientHooks {
+    private ClientHooks() {
+    }
+
     public static void showGainAnimation() {
         GainOverlay.show();
     }
