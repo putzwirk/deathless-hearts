@@ -140,7 +140,6 @@ public final class DeathlessHeartsLogic {
             data.markDirty();
         }
         BonusHealth.apply(player, entry.bonus);
-        syncPlayer(player, entry, config);
     }
 
     private static boolean clampBonus(EntityPlayerMP player, HeartsSavedData.Entry entry, DeathlessHeartsConfig config) {
