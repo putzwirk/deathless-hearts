@@ -1,18 +1,21 @@
 package com.putzwirk.deathless_hearts.platform;
 
-import com.putzwirk.deathless_hearts.network.Packets;
+import com.putzwirk.deathless_hearts.DeathlessHearts;
+import com.putzwirk.deathless_hearts.network.GainMessage;
+import com.putzwirk.deathless_hearts.network.MoveInputMessage;
+import com.putzwirk.deathless_hearts.network.TimerSyncMessage;
 import com.putzwirk.deathless_hearts.platform.services.IPlatformHelper;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.fml.loading.FMLLoader;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.loading.FMLLoader;
+import net.minecraftforge.fml.loading.FMLPaths;
 
 import java.nio.file.Path;
 
-public class NeoForgePlatformHelper implements IPlatformHelper {
+public class ForgePlatformHelper implements IPlatformHelper {
     @Override
     public String getPlatformName() {
-        return "NeoForge";
+        return "Forge";
     }
 
     @Override
@@ -27,16 +30,16 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public void sendGainAnimation(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, new Packets.GainAnimation());
+        DeathlessHearts.sendToPlayer(player, new GainMessage());
     }
 
     @Override
     public void sendTimerSync(ServerPlayer player, float progress, int bonus) {
-        PacketDistributor.sendToPlayer(player, new Packets.TimerSync(progress, bonus));
+        DeathlessHearts.sendToPlayer(player, new TimerSyncMessage(progress, bonus));
     }
 
     @Override
     public void sendMoveInput(boolean moving) {
-        PacketDistributor.sendToServer(new Packets.MoveInput(moving));
+        DeathlessHearts.sendToServer(new MoveInputMessage(moving));
     }
 }

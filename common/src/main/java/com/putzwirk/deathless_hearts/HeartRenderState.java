@@ -61,6 +61,17 @@ public final class HeartRenderState {
                 || path.contains("container") || path.contains("absorbing")) {
             return false;
         }
+        if (!isPurpleSlot(x, y)) {
+            return false;
+        }
+        tinted = true;
+        return true;
+    }
+
+    public static boolean isPurpleSlot(int x, int y) {
+        if (!active || purpleStart >= purpleEnd || rowHeight <= 0) {
+            return false;
+        }
         int row = Math.round((baseY - y) / (float) rowHeight);
         if (row < 0) {
             return false;
@@ -70,11 +81,7 @@ public final class HeartRenderState {
             return false;
         }
         int slot = row * HEARTS_PER_ROW + col;
-        if (slot < purpleStart || slot >= purpleEnd) {
-            return false;
-        }
-        tinted = true;
-        return true;
+        return slot >= purpleStart && slot < purpleEnd;
     }
 
     public static boolean clearTint() {

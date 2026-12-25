@@ -71,7 +71,7 @@ public final class DeathlessHeartsLogic {
         entry.bonus++;
         applyBonus(player, entry.bonus);
         player.setHealth(Math.min(player.getMaxHealth(), player.getHealth() + 1.0F));
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.2F);
         Services.PLATFORM.sendGainAnimation(player);

@@ -1,10 +1,15 @@
 package com.putzwirk.deathless_hearts;
 
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.util.Mth;
-import org.joml.Matrix4f;
+import com.mojang.math.Matrix4f;
 
 public final class TimerBarRenderer {
     private static final int MAX_WIDTH = 180;
@@ -29,26 +34,34 @@ public final class TimerBarRenderer {
     private TimerBarRenderer() {
     }
 
-    public static void render(GuiGraphics graphics, int x, float progress) {
+    public static void render(PoseStack pose, int screenHeight, int x, float progress) {
         if (progress <= 0.0F) {
             return;
         }
-        int y = graphics.guiHeight() - 32 + 3 + 4;
+        int y = screenHeight - 32 + 3 + 4;
         int width = (int) Math.ceil(MAX_WIDTH * Math.min(1.0F, progress));
         if (width <= 0) {
             return;
         }
         int left = x + 1;
         float pulse = 0.5F + 0.5F * (float) Math.sin(System.currentTimeMillis() / 300.0);
-        VertexConsumer consumer = graphics.bufferSource().getBuffer(RenderType.guiOverlay());
-        Matrix4f pose = graphics.pose().last().pose();
-        addQuad(consumer, pose, left - 1, y + 1, left + width + 1, y + 2, BORDER_COLOR);
-        addQuad(consumer, pose, left - 1, y, left, y + 2, BORDER_COLOR);
-        addQuad(consumer, pose, left + width, y, left + width + 1, y + 2, BORDER_COLOR);
+        RenderSystem.enableBlend();
+        RenderSystem.disableTexture();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Tesselator tesselator = Tesselator.getInstance();
+        BufferBuilder consumer = tesselator.getBuilder();
+        consumer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        Matrix4f matrix = pose.last().pose();
+        addQuad(consumer, matrix, left - 1, y + 1, left + width + 1, y + 2, BORDER_COLOR);
+        addQuad(consumer, matrix, left - 1, y, left, y + 2, BORDER_COLOR);
+        addQuad(consumer, matrix, left + width, y, left + width + 1, y + 2, BORDER_COLOR);
         for (int i = 0; i < width; i++) {
-            addQuad(consumer, pose, left + i, y, left + i + 1, y + 1, colorAt(i, width, pulse));
+            addQuad(consumer, matrix, left + i, y, left + i + 1, y + 1, colorAt(i, width, pulse));
         }
-        graphics.flush();
+        tesselator.end();
+        RenderSystem.enableTexture();
+        RenderSystem.disableBlend();
     }
 
     static int colorAt(int index, int width, float pulse) {
@@ -82,9 +95,9 @@ public final class TimerBarRenderer {
     }
 
     private static void addQuad(VertexConsumer consumer, Matrix4f pose, float x0, float y0, float x1, float y1, int color) {
-        consumer.addVertex(pose, x0, y0, 0.0F).setColor(color);
-        consumer.addVertex(pose, x0, y1, 0.0F).setColor(color);
-        consumer.addVertex(pose, x1, y1, 0.0F).setColor(color);
-        consumer.addVertex(pose, x1, y0, 0.0F).setColor(color);
+        consumer.vertex(pose, x0, y0, 0.0F).color(color).endVertex();
+        consumer.vertex(pose, x0, y1, 0.0F).color(color).endVertex();
+        consumer.vertex(pose, x1, y1, 0.0F).color(color).endVertex();
+        consumer.vertex(pose, x1, y0, 0.0F).color(color).endVertex();
     }
 }

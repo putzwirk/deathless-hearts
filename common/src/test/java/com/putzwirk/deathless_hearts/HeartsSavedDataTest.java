@@ -1,6 +1,5 @@
 package com.putzwirk.deathless_hearts;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -24,7 +23,7 @@ class HeartsSavedDataTest {
         entry.lastWasdTick = 123_456_789L;
         entry.pendingBonusTick = 123_456_999L;
 
-        CompoundTag tag = data.save(new CompoundTag(), null);
+        CompoundTag tag = data.save(new CompoundTag());
 
         ListTag list = tag.getList("players", Tag.TAG_COMPOUND);
         assertEquals(1, list.size());
@@ -68,7 +67,7 @@ class HeartsSavedDataTest {
         assertEquals(42L, entry.ticks);
         assertEquals(1000L, entry.lastWasdTick);
         assertEquals(2000L, entry.pendingBonusTick);
-        CompoundTag resaved = loaded.save(new CompoundTag(), null);
+        CompoundTag resaved = loaded.save(new CompoundTag());
         assertEquals(1, resaved.getList("players", Tag.TAG_COMPOUND).size());
     }
 
@@ -104,9 +103,9 @@ class HeartsSavedDataTest {
     }
 
     private static HeartsSavedData load(CompoundTag tag) throws Exception {
-        Method load = HeartsSavedData.class.getDeclaredMethod("load", CompoundTag.class, HolderLookup.Provider.class);
+        Method load = HeartsSavedData.class.getDeclaredMethod("load", CompoundTag.class);
         load.setAccessible(true);
-        return (HeartsSavedData) load.invoke(null, tag, null);
+        return (HeartsSavedData) load.invoke(null, tag);
     }
 
     @Test

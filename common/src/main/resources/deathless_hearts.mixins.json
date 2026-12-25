@@ -8,7 +8,7 @@
     "client": [
         "MixinMinecraft",
         "MixinGuiHearts",
-        "MixinGuiGraphics"
+        "MixinGuiHeartTint"
     ],
     "server": [],
     "injectors": {

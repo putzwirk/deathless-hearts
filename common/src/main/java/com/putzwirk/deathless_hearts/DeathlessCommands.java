@@ -29,7 +29,7 @@ public final class DeathlessCommands {
         String playerName = player.getGameProfile().getName();
         DeathlessHeartsLogic.GrantResult result = DeathlessHeartsLogic.grantBonus(player);
         if (result == DeathlessHeartsLogic.GrantResult.GRANTED) {
-            source.sendSuccess(() -> Component.translatable("message.deathless_hearts.grant", playerName), true);
+            source.sendSuccess(Component.translatable("message.deathless_hearts.grant", playerName), true);
             return 1;
         }
         if (result == DeathlessHeartsLogic.GrantResult.AT_MAX) {
@@ -45,7 +45,7 @@ public final class DeathlessCommands {
             DeathlessHeartsLogic.clearBonus(player);
         }
         int count = players.size();
-        source.sendSuccess(() -> Component.literal("Cleared bonus hearts of " + count), true);
+        source.sendSuccess(Component.literal("Cleared bonus hearts of " + count), true);
         return count;
     }
 }

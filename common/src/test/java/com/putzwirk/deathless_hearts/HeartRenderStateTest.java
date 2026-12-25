@@ -9,13 +9,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class HeartRenderStateTest {
-    private static final ResourceLocation FULL = ResourceLocation.withDefaultNamespace("hud/heart/full");
-    private static final ResourceLocation HALF = ResourceLocation.withDefaultNamespace("hud/heart/half_blinking");
-    private static final ResourceLocation CONTAINER = ResourceLocation.withDefaultNamespace("hud/heart/container");
-    private static final ResourceLocation CONTAINER_BLINKING = ResourceLocation.withDefaultNamespace("hud/heart/container_blinking");
-    private static final ResourceLocation ABSORBING = ResourceLocation.withDefaultNamespace("hud/heart/absorbing_full");
-    private static final ResourceLocation OTHER_PATH = ResourceLocation.withDefaultNamespace("hud/food/full");
-    private static final ResourceLocation OTHER_NAMESPACE = ResourceLocation.fromNamespaceAndPath("deathless_hearts", "hud/heart/full");
+    private static final ResourceLocation FULL = new ResourceLocation("minecraft", "hud/heart/full");
+    private static final ResourceLocation HALF = new ResourceLocation("minecraft", "hud/heart/half_blinking");
+    private static final ResourceLocation CONTAINER = new ResourceLocation("minecraft", "hud/heart/container");
+    private static final ResourceLocation CONTAINER_BLINKING = new ResourceLocation("minecraft", "hud/heart/container_blinking");
+    private static final ResourceLocation ABSORBING = new ResourceLocation("minecraft", "hud/heart/absorbing_full");
+    private static final ResourceLocation OTHER_PATH = new ResourceLocation("minecraft", "hud/food/full");
+    private static final ResourceLocation OTHER_NAMESPACE = new ResourceLocation("deathless_hearts", "hud/heart/full");
 
     @BeforeEach
     void reset() {

@@ -31,7 +31,7 @@ class LangKeysTest {
         Set<String> langKeys = lang.keySet();
 
         Map<String, List<String>> references = new TreeMap<>();
-        for (String module : List.of("common", "fabric", "neoforge")) {
+        for (String module : List.of("common", "fabric", "forge")) {
             Path sourceRoot = root.resolve(module).resolve("src/main/java");
             List<Path> files = new ArrayList<>();
             try (Stream<Path> walk = Files.walk(sourceRoot)) {
@@ -59,7 +59,7 @@ class LangKeysTest {
         while (dir != null) {
             if (Files.isDirectory(dir.resolve("common/src/main/java"))
                     && Files.isDirectory(dir.resolve("fabric/src/main/java"))
-                    && Files.isDirectory(dir.resolve("neoforge/src/main/java"))) {
+                    && Files.isDirectory(dir.resolve("forge/src/main/java"))) {
                 return dir;
             }
             dir = dir.getParent();
