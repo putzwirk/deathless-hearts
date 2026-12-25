@@ -19,7 +19,6 @@ import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -45,8 +44,7 @@ public final class VisualTestDriver {
     private static final String[] SCENARIO_FILES = {
             "01-baseline.png", "02-bonus-timer.png", "03-gain-overlay.png", "04-max-health-modifier.png"
     };
-    private static final ResourceLocation MODIFIER_ID =
-            ResourceLocation.fromNamespaceAndPath("deathless_hearts", "visual_test_modifier");
+    private static final UUID MODIFIER_ID = UUID.fromString("0f5c1f34-9a2e-4b7c-8d61-3b2f5a7c9e10");
     private static final long DEFAULT_TIMEOUT_MS = 90_000L;
     private static final int WARMUP_TICKS = 20;
     private static final long OVERLAY_CAPTURE_ELAPSED_MS = 270L;
@@ -345,7 +343,7 @@ public final class VisualTestDriver {
                 maxHealth.removeModifier(MODIFIER_ID);
                 if (modifier > 0.0D) {
                     maxHealth.addTransientModifier(new AttributeModifier(
-                            MODIFIER_ID, modifier, AttributeModifier.Operation.ADD_VALUE));
+                            MODIFIER_ID, "visual_test_modifier", modifier, AttributeModifier.Operation.ADDITION));
                 }
                 HeartsSavedData data = HeartsSavedData.get(server);
                 HeartsSavedData.Entry entry = data.get(player.getUUID());

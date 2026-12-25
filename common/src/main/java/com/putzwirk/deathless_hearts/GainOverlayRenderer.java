@@ -6,7 +6,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
 public final class GainOverlayRenderer {
-    private static final ResourceLocation RING_SPRITE = Ids.id("gain_ring");
+    private static final ResourceLocation RING_TEXTURE = Ids.id("textures/gui/sprites/gain_ring.png");
+    private static final int RING_TEXTURE_SIZE = 128;
     private static final int VIGNETTE_COLOR = 0xB44DFF;
     private static final int GLOW_COLOR = 0xB44DFF;
     private static final int OUTLINE_COLOR = 0xE6B8FF;
@@ -69,7 +70,8 @@ public final class GainOverlayRenderer {
             if (size > 0.0F && alpha > 0.0F) {
                 int spriteSize = (int) size;
                 graphics.setColor(1.0F, 1.0F, 1.0F, alpha);
-                graphics.blitSprite(RING_SPRITE, centerX - spriteSize / 2, centerY - spriteSize / 2, spriteSize, spriteSize);
+                graphics.blit(RING_TEXTURE, centerX - spriteSize / 2, centerY - spriteSize / 2, spriteSize, spriteSize,
+                        0.0F, 0.0F, RING_TEXTURE_SIZE, RING_TEXTURE_SIZE, RING_TEXTURE_SIZE, RING_TEXTURE_SIZE);
                 graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
             }
         }

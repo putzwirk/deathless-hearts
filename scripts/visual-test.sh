@@ -6,7 +6,7 @@ cd "$ROOT"
 
 if [[ -z "${JAVA_HOME:-}" || ! -x "${JAVA_HOME}/bin/java" ]]; then
     JAVA_HOME=""
-    for candidate in "$HOME/.jdks"/jdk-21* /usr/lib/jvm/java-21-* /usr/lib/jvm/temurin-21*; do
+    for candidate in "$HOME/.jdks"/jdk-17* /usr/lib/jvm/java-17-* /usr/lib/jvm/temurin-17*; do
         if [[ -x "$candidate/bin/java" ]]; then
             JAVA_HOME="$candidate"
             break
@@ -14,7 +14,7 @@ if [[ -z "${JAVA_HOME:-}" || ! -x "${JAVA_HOME}/bin/java" ]]; then
     done
 fi
 if [[ -z "${JAVA_HOME:-}" || ! -x "$JAVA_HOME/bin/java" ]]; then
-    echo "[visual-test] Set JAVA_HOME to a JDK 21 installation" >&2
+    echo "[visual-test] Set JAVA_HOME to a JDK 17 installation" >&2
     exit 2
 fi
 export JAVA_HOME
@@ -25,12 +25,12 @@ export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
 LOADERS=("$@")
 if [[ ${#LOADERS[@]} -eq 0 ]]; then
-    LOADERS=(fabric neoforge)
+    LOADERS=(fabric forge)
 fi
 
 for loader in "${LOADERS[@]}"; do
-    if [[ "$loader" != "fabric" && "$loader" != "neoforge" ]]; then
-        echo "usage: $0 [fabric|neoforge ...]" >&2
+    if [[ "$loader" != "fabric" && "$loader" != "forge" ]]; then
+        echo "usage: $0 [fabric|forge ...]" >&2
         exit 2
     fi
 done

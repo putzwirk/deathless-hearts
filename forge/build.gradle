@@ -50,7 +50,15 @@ dependencies {
     annotationProcessor("org.spongepowered:mixin:0.8.5-SNAPSHOT:processor")
 }
 
+tasks.named('processResources') {
+    dependsOn tasks.named('compileJava')
+    from(layout.buildDirectory.dir('mixin')) {
+        include "${mod_id}.refmap.json"
+    }
+}
+
 jar {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     finalizedBy('reobfJar')
     manifest.attributes([
             "MixinConfigs": "${mod_id}.mixins.json,${mod_id}.forge.mixins.json"

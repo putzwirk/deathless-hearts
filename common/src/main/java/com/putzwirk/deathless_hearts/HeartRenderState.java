@@ -7,10 +7,14 @@ public final class HeartRenderState {
     public static final float TINT_RED = 0.55F;
     public static final float TINT_GREEN = 0.55F;
     public static final float TINT_BLUE = 8.0F;
+    public static final ResourceLocation ICONS_TEXTURE = new ResourceLocation("minecraft", "textures/gui/icons.png");
 
-    private static final String VANILLA_NAMESPACE = "minecraft";
     private static final int HEARTS_PER_ROW = 10;
     private static final int HEART_SPACING = 8;
+    private static final int FIRST_HEART_U = 52;
+    private static final int LAST_HEART_U = 187;
+    private static final int ABSORBING_U = 160;
+    private static final int ABSORBING_HALF_U = 169;
 
     public static boolean active;
     public static boolean tinted;
@@ -51,14 +55,12 @@ public final class HeartRenderState {
         active = false;
     }
 
-    public static boolean applyTint(ResourceLocation sprite, int x, int y) {
+    public static boolean applyTint(ResourceLocation texture, int uOffset, int x, int y) {
         tinted = false;
         if (!active || purpleStart >= purpleEnd || rowHeight <= 0) {
             return false;
         }
-        String path = sprite.getPath();
-        if (!sprite.getNamespace().equals(VANILLA_NAMESPACE) || !path.startsWith("hud/heart/")
-                || path.contains("container") || path.contains("absorbing")) {
+        if (!ICONS_TEXTURE.equals(texture) || !isHeartU(uOffset)) {
             return false;
         }
         int row = Math.round((baseY - y) / (float) rowHeight);
@@ -75,6 +77,11 @@ public final class HeartRenderState {
         }
         tinted = true;
         return true;
+    }
+
+    static boolean isHeartU(int uOffset) {
+        return uOffset >= FIRST_HEART_U && uOffset <= LAST_HEART_U
+                && uOffset != ABSORBING_U && uOffset != ABSORBING_HALF_U;
     }
 
     public static boolean clearTint() {

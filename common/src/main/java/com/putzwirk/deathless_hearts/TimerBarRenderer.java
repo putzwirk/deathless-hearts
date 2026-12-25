@@ -82,9 +82,9 @@ public final class TimerBarRenderer {
     }
 
     private static void addQuad(VertexConsumer consumer, Matrix4f pose, float x0, float y0, float x1, float y1, int color) {
-        consumer.addVertex(pose, x0, y0, 0.0F).setColor(color);
-        consumer.addVertex(pose, x0, y1, 0.0F).setColor(color);
-        consumer.addVertex(pose, x1, y1, 0.0F).setColor(color);
-        consumer.addVertex(pose, x1, y0, 0.0F).setColor(color);
+        consumer.vertex(pose, x0, y0, 0.0F).color(color).endVertex();
+        consumer.vertex(pose, x0, y1, 0.0F).color(color).endVertex();
+        consumer.vertex(pose, x1, y1, 0.0F).color(color).endVertex();
+        consumer.vertex(pose, x1, y0, 0.0F).color(color).endVertex();
     }
 }

@@ -7,9 +7,13 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 public class DeathlessHeartsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        ClientPlayNetworking.registerGlobalReceiver(Packets.GainAnimation.TYPE,
-                (payload, context) -> context.client().execute(GainOverlay::show));
-        ClientPlayNetworking.registerGlobalReceiver(Packets.TimerSync.TYPE,
-                (payload, context) -> context.client().execute(() -> ClientState.setTimerSync(payload.progress(), payload.bonus())));
+        ClientPlayNetworking.registerGlobalReceiver(Packets.GAIN,
+                (client, handler, buf, responseSender) -> client.execute(GainOverlay::show));
+        ClientPlayNetworking.registerGlobalReceiver(Packets.TIMER_SYNC,
+                (client, handler, buf, responseSender) -> {
+                    float progress = buf.readFloat();
+                    int bonus = buf.readVarInt();
+                    client.execute(() -> ClientState.setTimerSync(progress, bonus));
+                });
     }
 }

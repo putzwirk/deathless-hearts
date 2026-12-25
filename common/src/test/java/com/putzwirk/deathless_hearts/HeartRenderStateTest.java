@@ -9,13 +9,20 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class HeartRenderStateTest {
-    private static final ResourceLocation FULL = ResourceLocation.withDefaultNamespace("hud/heart/full");
-    private static final ResourceLocation HALF = ResourceLocation.withDefaultNamespace("hud/heart/half_blinking");
-    private static final ResourceLocation CONTAINER = ResourceLocation.withDefaultNamespace("hud/heart/container");
-    private static final ResourceLocation CONTAINER_BLINKING = ResourceLocation.withDefaultNamespace("hud/heart/container_blinking");
-    private static final ResourceLocation ABSORBING = ResourceLocation.withDefaultNamespace("hud/heart/absorbing_full");
-    private static final ResourceLocation OTHER_PATH = ResourceLocation.withDefaultNamespace("hud/food/full");
-    private static final ResourceLocation OTHER_NAMESPACE = ResourceLocation.fromNamespaceAndPath("deathless_hearts", "hud/heart/full");
+    private static final ResourceLocation ICONS = HeartRenderState.ICONS_TEXTURE;
+    private static final ResourceLocation OTHER_TEXTURE = new ResourceLocation("minecraft", "textures/gui/icons2.png");
+    private static final ResourceLocation OTHER_NAMESPACE = new ResourceLocation("deathless_hearts", "textures/gui/icons.png");
+    private static final int FULL = 52;
+    private static final int HALF = 61;
+    private static final int POISONED = 88;
+    private static final int WITHERED = 124;
+    private static final int FROZEN = 178;
+    private static final int FROZEN_HALF = 187;
+    private static final int CONTAINER = 16;
+    private static final int CONTAINER_HIGHLIGHT = 25;
+    private static final int ABSORBING = 160;
+    private static final int ABSORBING_HALF = 169;
+    private static final int OTHER_ICON = 0;
 
     @BeforeEach
     void reset() {
@@ -31,7 +38,7 @@ class HeartRenderStateTest {
         assertEquals(10, HeartRenderState.purpleStart);
         assertEquals(10, HeartRenderState.purpleEnd);
         assertFalse(HeartRenderState.hasHighlight);
-        assertFalse(HeartRenderState.applyTint(FULL, 10, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 10, 40));
         assertFalse(HeartRenderState.clearTint());
     }
 
@@ -44,10 +51,10 @@ class HeartRenderStateTest {
         assertTrue(HeartRenderState.hasHighlight);
         assertEquals(10, HeartRenderState.highlightX);
         assertEquals(40, HeartRenderState.highlightY);
-        assertTrue(HeartRenderState.applyTint(FULL, 10, 40));
+        assertTrue(HeartRenderState.applyTint(ICONS, FULL, 10, 40));
         assertTrue(HeartRenderState.clearTint());
-        assertFalse(HeartRenderState.applyTint(HALF, 18, 40));
-        assertFalse(HeartRenderState.applyTint(FULL, 82, 50));
+        assertFalse(HeartRenderState.applyTint(ICONS, HALF, 18, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 82, 50));
     }
 
     @Test
@@ -58,8 +65,8 @@ class HeartRenderStateTest {
         assertEquals(11, HeartRenderState.purpleEnd);
         assertEquals(10, HeartRenderState.highlightX);
         assertEquals(40, HeartRenderState.highlightY);
-        assertTrue(HeartRenderState.applyTint(HALF, 10, 40));
-        assertFalse(HeartRenderState.applyTint(HALF, 18, 40));
+        assertTrue(HeartRenderState.applyTint(ICONS, HALF, 10, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, HALF, 18, 40));
     }
 
     @Test
@@ -70,10 +77,10 @@ class HeartRenderStateTest {
         assertEquals(12, HeartRenderState.purpleEnd);
         assertEquals(28, HeartRenderState.highlightX);
         assertEquals(50, HeartRenderState.highlightY);
-        assertTrue(HeartRenderState.applyTint(FULL, 20, 50));
-        assertTrue(HeartRenderState.applyTint(FULL, 28, 50));
-        assertFalse(HeartRenderState.applyTint(FULL, 36, 50));
-        assertFalse(HeartRenderState.applyTint(FULL, 92, 60));
+        assertTrue(HeartRenderState.applyTint(ICONS, FULL, 20, 50));
+        assertTrue(HeartRenderState.applyTint(ICONS, FULL, 28, 50));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 36, 50));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 92, 60));
 
         HeartRenderState.begin(20, 60, 10, 24.0F, 3);
         assertEquals(12, HeartRenderState.heartCount);
@@ -81,33 +88,42 @@ class HeartRenderStateTest {
         assertEquals(12, HeartRenderState.purpleEnd);
         assertEquals(28, HeartRenderState.highlightX);
         assertEquals(50, HeartRenderState.highlightY);
-        assertTrue(HeartRenderState.applyTint(FULL, 28, 50));
-        assertFalse(HeartRenderState.applyTint(FULL, 36, 50));
+        assertTrue(HeartRenderState.applyTint(ICONS, FULL, 28, 50));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 36, 50));
     }
 
     @Test
     void slotBoundsRejectOutOfRangeCoordinates() {
         HeartRenderState.begin(10, 50, 10, 22.0F, 2);
-        assertTrue(HeartRenderState.applyTint(FULL, 10, 40));
-        assertFalse(HeartRenderState.applyTint(FULL, 2, 40));
-        assertFalse(HeartRenderState.applyTint(FULL, 90, 40));
-        assertFalse(HeartRenderState.applyTint(FULL, 10, 30));
-        assertFalse(HeartRenderState.applyTint(FULL, 10, 50));
-        assertFalse(HeartRenderState.applyTint(FULL, 10, 70));
+        assertTrue(HeartRenderState.applyTint(ICONS, FULL, 10, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 2, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 90, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 10, 30));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 10, 50));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 10, 70));
         assertFalse(HeartRenderState.clearTint());
     }
 
     @Test
-    void applyTintSpriteFiltering() {
+    void applyTintTextureAndOffsetFiltering() {
         HeartRenderState.begin(10, 50, 10, 22.0F, 2);
-        assertFalse(HeartRenderState.applyTint(CONTAINER, 10, 40));
-        assertFalse(HeartRenderState.applyTint(CONTAINER_BLINKING, 10, 40));
-        assertFalse(HeartRenderState.applyTint(ABSORBING, 10, 40));
-        assertFalse(HeartRenderState.applyTint(OTHER_PATH, 10, 40));
-        assertFalse(HeartRenderState.applyTint(OTHER_NAMESPACE, 10, 40));
-        assertTrue(HeartRenderState.applyTint(FULL, 10, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, CONTAINER, 10, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, CONTAINER_HIGHLIGHT, 10, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, ABSORBING, 10, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, OTHER_ICON, 10, 40));
+        assertFalse(HeartRenderState.applyTint(OTHER_TEXTURE, FULL, 10, 40));
+        assertTrue(HeartRenderState.applyTint(ICONS, POISONED, 10, 40));
         assertTrue(HeartRenderState.clearTint());
-        assertTrue(HeartRenderState.applyTint(HALF, 10, 40));
+        assertTrue(HeartRenderState.applyTint(ICONS, WITHERED, 10, 40));
+        assertTrue(HeartRenderState.clearTint());
+        assertTrue(HeartRenderState.applyTint(ICONS, FROZEN, 10, 40));
+        assertTrue(HeartRenderState.clearTint());
+        assertTrue(HeartRenderState.applyTint(ICONS, FROZEN_HALF, 10, 40));
+        assertTrue(HeartRenderState.clearTint());
+        assertFalse(HeartRenderState.applyTint(OTHER_NAMESPACE, FULL, 10, 40));
+        assertTrue(HeartRenderState.applyTint(ICONS, FULL, 10, 40));
+        assertTrue(HeartRenderState.clearTint());
+        assertTrue(HeartRenderState.applyTint(ICONS, HALF, 10, 40));
         assertTrue(HeartRenderState.clearTint());
     }
 
@@ -116,21 +132,21 @@ class HeartRenderStateTest {
         HeartRenderState.begin(10, 50, 10, 22.0F, 2);
         HeartRenderState.end();
         assertFalse(HeartRenderState.active);
-        assertFalse(HeartRenderState.applyTint(FULL, 10, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 10, 40));
 
         HeartRenderState.begin(10, 50, 0, 22.0F, 2);
-        assertFalse(HeartRenderState.applyTint(FULL, 10, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 10, 40));
 
         HeartRenderState.begin(10, 50, 10, 20.0F, 0);
-        assertFalse(HeartRenderState.applyTint(FULL, 10, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 10, 40));
     }
 
     @Test
     void applyTintResetsBeforeEachCheck() {
         HeartRenderState.begin(10, 50, 10, 22.0F, 2);
-        assertTrue(HeartRenderState.applyTint(FULL, 10, 40));
+        assertTrue(HeartRenderState.applyTint(ICONS, FULL, 10, 40));
         assertTrue(HeartRenderState.tinted);
-        assertFalse(HeartRenderState.applyTint(CONTAINER, 10, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, CONTAINER, 10, 40));
         assertFalse(HeartRenderState.tinted);
         assertFalse(HeartRenderState.clearTint());
     }
@@ -143,23 +159,23 @@ class HeartRenderStateTest {
         assertEquals(20, HeartRenderState.purpleEnd);
         assertEquals(5 + 9 * 8, HeartRenderState.highlightX);
         assertEquals(60, HeartRenderState.highlightY);
-        assertTrue(HeartRenderState.applyTint(FULL, 77, 60));
+        assertTrue(HeartRenderState.applyTint(ICONS, FULL, 77, 60));
 
         HeartRenderState.begin(5, 70, 10, 42.0F, 22);
         assertEquals(21, HeartRenderState.heartCount);
         assertEquals(5, HeartRenderState.highlightX);
         assertEquals(50, HeartRenderState.highlightY);
-        assertTrue(HeartRenderState.applyTint(FULL, 5, 50));
+        assertTrue(HeartRenderState.applyTint(ICONS, FULL, 5, 50));
     }
 
     @Test
     void beginResetsPreviousTintAndHighlight() {
         HeartRenderState.begin(10, 50, 10, 22.0F, 2);
-        assertTrue(HeartRenderState.applyTint(FULL, 10, 40));
+        assertTrue(HeartRenderState.applyTint(ICONS, FULL, 10, 40));
         HeartRenderState.begin(10, 50, 10, 20.0F, 0);
         assertFalse(HeartRenderState.tinted);
         assertFalse(HeartRenderState.hasHighlight);
-        assertFalse(HeartRenderState.applyTint(FULL, 10, 40));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 10, 40));
     }
 
     @Test
@@ -168,8 +184,8 @@ class HeartRenderStateTest {
         assertEquals(6, HeartRenderState.heartCount);
         assertEquals(5, HeartRenderState.purpleStart);
         assertEquals(6, HeartRenderState.purpleEnd);
-        assertTrue(HeartRenderState.applyTint(FULL, 50, 50));
+        assertTrue(HeartRenderState.applyTint(ICONS, FULL, 50, 50));
         assertTrue(HeartRenderState.clearTint());
-        assertFalse(HeartRenderState.applyTint(FULL, 42, 50));
+        assertFalse(HeartRenderState.applyTint(ICONS, FULL, 42, 50));
     }
 }

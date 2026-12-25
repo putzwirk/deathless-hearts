@@ -1,11 +1,9 @@
 package com.putzwirk.deathless_hearts;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.HashMap;
@@ -26,7 +24,7 @@ public class HeartsSavedData extends SavedData {
 
     public static HeartsSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(
-                new Factory<>(HeartsSavedData::new, HeartsSavedData::load, DataFixTypes.LEVEL), DATA_NAME);
+                HeartsSavedData::load, HeartsSavedData::new, DATA_NAME);
     }
 
     public Entry get(UUID id) {
@@ -39,7 +37,7 @@ public class HeartsSavedData extends SavedData {
         }
     }
 
-    private static HeartsSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static HeartsSavedData load(CompoundTag tag) {
         HeartsSavedData data = new HeartsSavedData();
         ListTag list = tag.getList(NBT_PLAYERS, Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
@@ -62,7 +60,7 @@ public class HeartsSavedData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         ListTag list = new ListTag();
         for (Map.Entry<UUID, Entry> mapEntry : entries.entrySet()) {
             Entry entry = mapEntry.getValue();
