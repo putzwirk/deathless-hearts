@@ -1,10 +1,7 @@
 package com.putzwirk.deathless_hearts;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
-import org.joml.Matrix4f;
 
 public final class TimerBarRenderer {
     private static final int MAX_WIDTH = 180;
@@ -29,7 +26,7 @@ public final class TimerBarRenderer {
     private TimerBarRenderer() {
     }
 
-    public static void render(GuiGraphics graphics, int x, float progress) {
+    public static void render(GuiGraphicsExtractor graphics, int x, float progress) {
         if (progress <= 0.0F) {
             return;
         }
@@ -40,15 +37,13 @@ public final class TimerBarRenderer {
         }
         int left = x + 1;
         float pulse = 0.5F + 0.5F * (float) Math.sin(System.currentTimeMillis() / 300.0);
-        VertexConsumer consumer = graphics.bufferSource().getBuffer(RenderType.guiOverlay());
-        Matrix4f pose = graphics.pose().last().pose();
-        addQuad(consumer, pose, left - 1, y + 1, left + width + 1, y + 2, BORDER_COLOR);
-        addQuad(consumer, pose, left - 1, y, left, y + 2, BORDER_COLOR);
-        addQuad(consumer, pose, left + width, y, left + width + 1, y + 2, BORDER_COLOR);
+        graphics.nextStratum();
+        graphics.fill(left - 1, y + 1, left + width + 1, y + 2, BORDER_COLOR);
+        graphics.fill(left - 1, y, left, y + 2, BORDER_COLOR);
+        graphics.fill(left + width, y, left + width + 1, y + 2, BORDER_COLOR);
         for (int i = 0; i < width; i++) {
-            addQuad(consumer, pose, left + i, y, left + i + 1, y + 1, colorAt(i, width, pulse));
+            graphics.fill(left + i, y, left + i + 1, y + 1, colorAt(i, width, pulse));
         }
-        graphics.flush();
     }
 
     static int colorAt(int index, int width, float pulse) {
@@ -79,12 +74,5 @@ public final class TimerBarRenderer {
                 | (Mth.clamp((int) red, 0, 255) << 16)
                 | (Mth.clamp((int) green, 0, 255) << 8)
                 | Mth.clamp((int) blue, 0, 255);
-    }
-
-    private static void addQuad(VertexConsumer consumer, Matrix4f pose, float x0, float y0, float x1, float y1, int color) {
-        consumer.addVertex(pose, x0, y0, 0.0F).setColor(color);
-        consumer.addVertex(pose, x0, y1, 0.0F).setColor(color);
-        consumer.addVertex(pose, x1, y1, 0.0F).setColor(color);
-        consumer.addVertex(pose, x1, y0, 0.0F).setColor(color);
     }
 }

@@ -1,6 +1,6 @@
 package com.putzwirk.deathless_hearts;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -9,7 +9,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public final class BonusHealth {
     private static final double LEGACY_BASE_HEALTH = 20.0;
     private static final double BASE_TOLERANCE = 1.0E-6;
-    private static final ResourceLocation MODIFIER_ID = Ids.id("bonus_health");
+    private static final Identifier MODIFIER_ID = Ids.id("bonus_health");
 
     private BonusHealth() {
     }

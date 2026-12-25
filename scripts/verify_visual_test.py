@@ -14,8 +14,8 @@ def check(condition, message):
 
 def sample_gui(image, scale, gui_x, gui_y):
     width, height = image.size
-    x = int(round((gui_x + 0.5) * scale))
-    y = int(round((gui_y + 0.5) * scale))
+    x = int((gui_x + 0.5) * scale)
+    y = int((gui_y + 0.5) * scale)
     x = max(0, min(width - 1, x))
     y = max(0, min(height - 1, y))
     return image.getpixel((x, y))[:3]

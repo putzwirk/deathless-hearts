@@ -6,7 +6,7 @@ cd "$ROOT"
 
 if [[ -z "${JAVA_HOME:-}" || ! -x "${JAVA_HOME}/bin/java" ]]; then
     JAVA_HOME=""
-    for candidate in "$HOME/.jdks"/jdk-21* /usr/lib/jvm/java-21-* /usr/lib/jvm/temurin-21*; do
+    for candidate in "$HOME/.jdks"/jdk-25* /usr/lib/jvm/java-25-* /usr/lib/jvm/temurin-25* "$HOME/.jdks"/jdk-21* /usr/lib/jvm/java-21-* /usr/lib/jvm/temurin-21*; do
         if [[ -x "$candidate/bin/java" ]]; then
             JAVA_HOME="$candidate"
             break
@@ -14,7 +14,7 @@ if [[ -z "${JAVA_HOME:-}" || ! -x "${JAVA_HOME}/bin/java" ]]; then
     done
 fi
 if [[ -z "${JAVA_HOME:-}" || ! -x "$JAVA_HOME/bin/java" ]]; then
-    echo "[visual-test] Set JAVA_HOME to a JDK 21 installation" >&2
+    echo "[visual-test] Set JAVA_HOME to a JDK 25 installation" >&2
     exit 2
 fi
 export JAVA_HOME
