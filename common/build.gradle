@@ -17,16 +17,9 @@ legacyForge {
 dependencies {
     compileOnly group: 'org.spongepowered', name: 'mixin', version: '0.8.5'
     implementation group: 'com.google.code.findbugs', name: 'jsr305', version: '3.0.1'
-
-    testImplementation platform('org.junit:junit-bom:5.10.2')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 configurations {
-    testCompileClasspath.extendsFrom(compileClasspath)
-    testRuntimeClasspath.extendsFrom(runtimeClasspath)
-
     commonJava {
         canBeResolved = false
         canBeConsumed = true
@@ -35,10 +28,6 @@ configurations {
         canBeResolved = false
         canBeConsumed = true
     }
-}
-
-test {
-    useJUnitPlatform()
 }
 
 artifacts {
