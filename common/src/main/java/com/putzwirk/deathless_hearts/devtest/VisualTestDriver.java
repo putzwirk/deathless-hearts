@@ -19,7 +19,9 @@ import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -45,8 +47,8 @@ public final class VisualTestDriver {
     private static final String[] SCENARIO_FILES = {
             "01-baseline.png", "02-bonus-timer.png", "03-gain-overlay.png", "04-max-health-modifier.png"
     };
-    private static final ResourceLocation MODIFIER_ID =
-            ResourceLocation.fromNamespaceAndPath("deathless_hearts", "visual_test_modifier");
+    private static final Identifier MODIFIER_ID =
+            Identifier.fromNamespaceAndPath("deathless_hearts", "visual_test_modifier");
     private static final long DEFAULT_TIMEOUT_MS = 90_000L;
     private static final int WARMUP_TICKS = 20;
     private static final long OVERLAY_CAPTURE_ELAPSED_MS = 270L;
@@ -62,6 +64,8 @@ public final class VisualTestDriver {
     private static final int PHASE_SCENARIO_WAIT_OVERLAY = 8;
     private static final int PHASE_CLEANUP = 9;
     private static final int PHASE_FINISHED = 10;
+    private static final int PHASE_SCENARIO_WAIT_CAPTURE = 11;
+    private static final KeyEvent PRESS_INPUT = new KeyEvent(257, 0, 0);
 
     private static boolean initialized;
     private static boolean finished;
@@ -86,6 +90,9 @@ public final class VisualTestDriver {
     private static volatile String serverError;
     private static boolean cleanupSubmitted;
     private static final List<ScenarioRecord> records = new ArrayList<>();
+    private static ScenarioRecord pendingRecord;
+    private static volatile boolean captureReady;
+    private static volatile Throwable captureError;
 
     private VisualTestDriver() {
     }
@@ -126,6 +133,8 @@ public final class VisualTestDriver {
         }
         mc.options.pauseOnLostFocus = false;
         mc.options.hideGui = false;
+        mc.options.tutorialStep = TutorialSteps.NONE;
+        mc.getToastManager().clear();
         log("started loader=" + loaderName + " out=" + outDir + " timeoutMs=" + timeoutMs);
     }
 
@@ -162,6 +171,7 @@ public final class VisualTestDriver {
             case PHASE_SCENARIO_WAIT_SERVER -> stepScenarioWaitServer(mc);
             case PHASE_SCENARIO_WAIT_CLIENT -> stepScenarioWaitClient(mc);
             case PHASE_SCENARIO_WAIT_OVERLAY -> stepScenarioWaitOverlay(mc);
+            case PHASE_SCENARIO_WAIT_CAPTURE -> stepScenarioWaitCapture(mc);
             case PHASE_CLEANUP -> stepCleanup(mc);
             default -> finishSuccess();
         }
@@ -229,7 +239,7 @@ public final class VisualTestDriver {
         }
         log("world '" + EXISTING_WORLD_NAME + "' not found, opening CreateWorldScreen");
         if (!clickButton(selectScreen, "selectWorld.create")) {
-            CreateWorldScreen.openFresh(mc, selectScreen);
+            CreateWorldScreen.openFresh(mc, () -> mc.setScreen(selectScreen));
         }
         worldCreatedFresh = true;
         enterPhase(PHASE_CREATE_SCREEN);
@@ -280,7 +290,7 @@ public final class VisualTestDriver {
     private static void stepWorldWarmup(Minecraft mc) {
         if (!guiScaleConfigured) {
             mc.options.guiScale().set(3);
-            mc.resizeDisplay();
+            mc.resizeGui();
             guiScaleConfigured = true;
             log("guiScale=3 applied");
         }
@@ -291,6 +301,8 @@ public final class VisualTestDriver {
         if (warmupTicks < WARMUP_TICKS) {
             return;
         }
+        GainOverlay.show();
+        log("warmed gain overlay");
         scenarioIndex = 0;
         enterPhase(PHASE_SCENARIO_SETUP);
     }
@@ -421,11 +433,8 @@ public final class VisualTestDriver {
             enterPhase(PHASE_SCENARIO_WAIT_OVERLAY);
             return;
         }
-        ScenarioRecord record = captureScenario(mc, scenarioIndex);
-        records.add(record);
-        log("captured " + record.file + " " + record.width + "x" + record.height);
-        scenarioIndex++;
-        enterPhase(PHASE_SCENARIO_SETUP);
+        beginCaptureScenario(mc, scenarioIndex);
+        enterPhase(PHASE_SCENARIO_WAIT_CAPTURE);
     }
 
     private static boolean clientStateReady(Minecraft mc, int index) {
@@ -492,15 +501,13 @@ public final class VisualTestDriver {
         if (elapsed > OVERLAY_CAPTURE_LIMIT_MS) {
             throw new IllegalStateException("overlay capture missed window elapsed=" + elapsed);
         }
-        ScenarioRecord record = captureScenario(mc, 2);
-        records.add(record);
-        log("captured " + record.file + " overlayElapsedMs=" + record.overlayElapsedMs);
-        scenarioIndex++;
-        enterPhase(PHASE_SCENARIO_SETUP);
+        beginCaptureScenario(mc, 2);
+        enterPhase(PHASE_SCENARIO_WAIT_CAPTURE);
     }
 
-    private static ScenarioRecord captureScenario(Minecraft mc, int index) throws Exception {
+    private static void beginCaptureScenario(Minecraft mc, int index) {
         assertScenarioState(mc, index);
+        mc.getToastManager().clear();
         Path file = outDir.resolve(SCENARIO_FILES[index]);
         ScenarioRecord record = new ScenarioRecord();
         record.name = SCENARIO_NAMES[index];
@@ -536,19 +543,50 @@ public final class VisualTestDriver {
             record.vignetteAlpha = GainOverlay.vignetteAlpha();
             record.highlightFade = GainOverlay.highlightFade();
         }
-        NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget());
-        try {
-            record.width = image.getWidth();
-            record.height = image.getHeight();
-            if (record.width <= 0 || record.height <= 0) {
-                throw new IllegalStateException("screenshot has invalid size " + record.width + "x" + record.height);
+        pendingRecord = record;
+        captureReady = false;
+        captureError = null;
+        Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+            try {
+                record.width = image.getWidth();
+                record.height = image.getHeight();
+                if (record.width <= 0 || record.height <= 0) {
+                    throw new IllegalStateException("screenshot has invalid size " + record.width + "x" + record.height);
+                }
+                image.writeToFile(file.toFile());
+                validateScreenshot(file);
+            } catch (Throwable throwable) {
+                captureError = throwable;
+            } finally {
+                image.close();
+                captureReady = true;
             }
-            image.writeToFile(file.toFile());
-        } finally {
-            image.close();
+        });
+    }
+
+    private static void stepScenarioWaitCapture(Minecraft mc) {
+        if (!captureReady) {
+            if (phaseTicks > 100) {
+                throw new IllegalStateException("screenshot callback timed out");
+            }
+            return;
         }
-        validateScreenshot(file);
-        return record;
+        if (captureError != null) {
+            throw new IllegalStateException("screenshot failed: " + stackTrace(captureError), captureError);
+        }
+        ScenarioRecord record = pendingRecord;
+        pendingRecord = null;
+        if (record == null) {
+            throw new IllegalStateException("missing pending scenario record");
+        }
+        records.add(record);
+        if (record.overlayElapsedMs >= 0L) {
+            log("captured " + record.file + " overlayElapsedMs=" + record.overlayElapsedMs);
+        } else {
+            log("captured " + record.file + " " + record.width + "x" + record.height);
+        }
+        scenarioIndex++;
+        enterPhase(PHASE_SCENARIO_SETUP);
     }
 
     private static void validateScreenshot(Path file) throws IOException {
@@ -782,7 +820,7 @@ public final class VisualTestDriver {
                 }
             }
             if (!activeButtons.isEmpty()) {
-                activeButtons.get(activeButtons.size() - 1).onPress();
+                activeButtons.get(activeButtons.size() - 1).onPress(PRESS_INPUT);
                 log("dismissed AccessibilityOnboardingScreen");
                 return true;
             }
@@ -803,7 +841,7 @@ public final class VisualTestDriver {
         for (GuiEventListener child : screen.children()) {
             if (child instanceof Button button && button.active && button.visible
                     && hasTranslationKey(button.getMessage(), translationKey)) {
-                button.onPress();
+                button.onPress(PRESS_INPUT);
                 return true;
             }
         }

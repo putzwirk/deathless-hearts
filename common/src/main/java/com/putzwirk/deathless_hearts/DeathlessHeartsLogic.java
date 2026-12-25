@@ -71,7 +71,7 @@ public final class DeathlessHeartsLogic {
         entry.bonus++;
         applyBonus(player, entry.bonus);
         player.setHealth(Math.min(player.getMaxHealth(), player.getHealth() + 1.0F));
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.2F);
         Services.PLATFORM.sendGainAnimation(player);
@@ -82,15 +82,17 @@ public final class DeathlessHeartsLogic {
         if (!moving || player.isDeadOrDying() || player.isSpectator()) {
             return;
         }
-        HeartsSavedData data = HeartsSavedData.get(player.server);
+        MinecraftServer server = player.level().getServer();
+        HeartsSavedData data = HeartsSavedData.get(server);
         HeartsSavedData.Entry entry = data.get(player.getUUID());
-        entry.lastWasdTick = player.server.overworld().getGameTime();
+        entry.lastWasdTick = server.overworld().getGameTime();
         data.setDirty();
     }
 
     public static GrantResult grantBonus(ServerPlayer player) {
         DeathlessHeartsConfig config = DeathlessHeartsConfig.get();
-        HeartsSavedData data = HeartsSavedData.get(player.server);
+        MinecraftServer server = player.level().getServer();
+        HeartsSavedData data = HeartsSavedData.get(server);
         HeartsSavedData.Entry entry = data.get(player.getUUID());
         if (entry.bonus >= config.maxBonus) {
             return GrantResult.AT_MAX;
@@ -98,13 +100,14 @@ public final class DeathlessHeartsLogic {
         if (entry.pendingBonusTick != 0L) {
             return GrantResult.ALREADY_PENDING;
         }
-        entry.pendingBonusTick = player.server.overworld().getGameTime() + BONUS_GRANT_DELAY_TICKS;
+        entry.pendingBonusTick = server.overworld().getGameTime() + BONUS_GRANT_DELAY_TICKS;
         data.setDirty();
         return GrantResult.GRANTED;
     }
 
     public static void clearBonus(ServerPlayer player) {
-        HeartsSavedData data = HeartsSavedData.get(player.server);
+        MinecraftServer server = player.level().getServer();
+        HeartsSavedData data = HeartsSavedData.get(server);
         HeartsSavedData.Entry entry = data.get(player.getUUID());
         entry.bonus = 0;
         entry.ticks = 0L;
@@ -115,7 +118,7 @@ public final class DeathlessHeartsLogic {
     }
 
     public static void onDeath(ServerPlayer player) {
-        HeartsSavedData.get(player.server).clear(player.getUUID());
+        HeartsSavedData.get(player.level().getServer()).clear(player.getUUID());
         applyBonus(player, 0);
         Services.PLATFORM.sendTimerSync(player, 0.0F, 0);
     }
@@ -129,11 +132,12 @@ public final class DeathlessHeartsLogic {
     }
 
     private static void initPlayer(ServerPlayer player) {
-        HeartsSavedData data = HeartsSavedData.get(player.server);
+        MinecraftServer server = player.level().getServer();
+        HeartsSavedData data = HeartsSavedData.get(server);
         HeartsSavedData.Entry entry = data.get(player.getUUID());
         DeathlessHeartsConfig config = DeathlessHeartsConfig.get();
         if (entry.lastWasdTick == 0L) {
-            entry.lastWasdTick = player.server.overworld().getGameTime();
+            entry.lastWasdTick = server.overworld().getGameTime();
             data.setDirty();
         }
         BonusHealth.migrateLegacyBase(player, entry.bonus);

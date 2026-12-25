@@ -4,18 +4,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class HeartRenderStateTest {
-    private static final ResourceLocation FULL = ResourceLocation.withDefaultNamespace("hud/heart/full");
-    private static final ResourceLocation HALF = ResourceLocation.withDefaultNamespace("hud/heart/half_blinking");
-    private static final ResourceLocation CONTAINER = ResourceLocation.withDefaultNamespace("hud/heart/container");
-    private static final ResourceLocation CONTAINER_BLINKING = ResourceLocation.withDefaultNamespace("hud/heart/container_blinking");
-    private static final ResourceLocation ABSORBING = ResourceLocation.withDefaultNamespace("hud/heart/absorbing_full");
-    private static final ResourceLocation OTHER_PATH = ResourceLocation.withDefaultNamespace("hud/food/full");
-    private static final ResourceLocation OTHER_NAMESPACE = ResourceLocation.fromNamespaceAndPath("deathless_hearts", "hud/heart/full");
+    private static final Identifier FULL = Identifier.withDefaultNamespace("hud/heart/full");
+    private static final Identifier HALF = Identifier.withDefaultNamespace("hud/heart/half_blinking");
+    private static final Identifier CONTAINER = Identifier.withDefaultNamespace("hud/heart/container");
+    private static final Identifier CONTAINER_BLINKING = Identifier.withDefaultNamespace("hud/heart/container_blinking");
+    private static final Identifier ABSORBING = Identifier.withDefaultNamespace("hud/heart/absorbing_full");
+    private static final Identifier OTHER_PATH = Identifier.withDefaultNamespace("hud/food/full");
+    private static final Identifier OTHER_NAMESPACE = Identifier.fromNamespaceAndPath("deathless_hearts", "hud/heart/full");
 
     @BeforeEach
     void reset() {

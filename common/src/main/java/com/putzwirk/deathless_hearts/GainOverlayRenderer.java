@@ -1,12 +1,12 @@
 package com.putzwirk.deathless_hearts;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 
 public final class GainOverlayRenderer {
-    private static final ResourceLocation RING_SPRITE = Ids.id("gain_ring");
+    private static final Identifier RING_SPRITE = Ids.id("gain_ring");
     private static final int VIGNETTE_COLOR = 0xB44DFF;
     private static final int GLOW_COLOR = 0xB44DFF;
     private static final int OUTLINE_COLOR = 0xE6B8FF;
@@ -15,25 +15,25 @@ public final class GainOverlayRenderer {
     private GainOverlayRenderer() {
     }
 
-    public static void render(GuiGraphics graphics) {
+    public static void render(GuiGraphicsExtractor graphics) {
         if (!GainOverlay.animating()) {
             return;
         }
+        graphics.nextStratum();
         renderVignette(graphics);
         renderHeartHighlight(graphics);
-        RenderSystem.disableDepthTest();
     }
 
-    private static void renderVignette(GuiGraphics graphics) {
+    private static void renderVignette(GuiGraphicsExtractor graphics) {
         float vignette = GainOverlay.vignetteAlpha();
         if (vignette <= 0.0F) {
             return;
         }
         int alpha = Math.min(255, (int) (vignette * 255.0F));
-        graphics.fill(RenderType.guiOverlay(), 0, 0, graphics.guiWidth(), graphics.guiHeight(), (alpha << 24) | VIGNETTE_COLOR);
+        graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (alpha << 24) | VIGNETTE_COLOR);
     }
 
-    private static void renderHeartHighlight(GuiGraphics graphics) {
+    private static void renderHeartHighlight(GuiGraphicsExtractor graphics) {
         float fade = GainOverlay.highlightFade();
         if (!HeartRenderState.hasHighlight || fade <= 0.0F) {
             return;
@@ -47,32 +47,27 @@ public final class GainOverlayRenderer {
         int glowAlpha = (int) ((45.0F + 70.0F * pulse) * fade);
         int outlineAlpha = (int) ((90.0F + 165.0F * pulse) * fade);
         if (glowAlpha > 0) {
-            graphics.fill(RenderType.guiOverlay(), px, py, px + HEART_SIZE, py + HEART_SIZE, (glowAlpha << 24) | GLOW_COLOR);
+            graphics.fill(px, py, px + HEART_SIZE, py + HEART_SIZE, (glowAlpha << 24) | GLOW_COLOR);
         }
         if (outlineAlpha > 0) {
             int outline = (outlineAlpha << 24) | OUTLINE_COLOR;
-            graphics.fill(RenderType.guiOverlay(), px - 1, py - 1, px + HEART_SIZE + 1, py, outline);
-            graphics.fill(RenderType.guiOverlay(), px - 1, py + HEART_SIZE, px + HEART_SIZE + 1, py + HEART_SIZE + 1, outline);
-            graphics.fill(RenderType.guiOverlay(), px - 1, py, px, py + HEART_SIZE, outline);
-            graphics.fill(RenderType.guiOverlay(), px + HEART_SIZE, py, px + HEART_SIZE + 1, py + HEART_SIZE, outline);
+            graphics.fill(px - 1, py - 1, px + HEART_SIZE + 1, py, outline);
+            graphics.fill(px - 1, py + HEART_SIZE, px + HEART_SIZE + 1, py + HEART_SIZE + 1, outline);
+            graphics.fill(px - 1, py, px, py + HEART_SIZE, outline);
+            graphics.fill(px + HEART_SIZE, py, px + HEART_SIZE + 1, py + HEART_SIZE, outline);
         }
         renderRings(graphics, cx, cy, fade);
     }
 
-    private static void renderRings(GuiGraphics graphics, int centerX, int centerY, float fade) {
-        RenderSystem.disableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+    private static void renderRings(GuiGraphicsExtractor graphics, int centerX, int centerY, float fade) {
         for (int i = 0; i < GainOverlay.ringCount(); i++) {
             float size = GainOverlay.ringSize(i);
             float alpha = GainOverlay.ringAlpha(i) * fade;
             if (size > 0.0F && alpha > 0.0F) {
                 int spriteSize = (int) size;
-                graphics.setColor(1.0F, 1.0F, 1.0F, alpha);
-                graphics.blitSprite(RING_SPRITE, centerX - spriteSize / 2, centerY - spriteSize / 2, spriteSize, spriteSize);
-                graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, RING_SPRITE,
+                        centerX - spriteSize / 2, centerY - spriteSize / 2, spriteSize, spriteSize, ARGB.white(alpha));
             }
         }
-        RenderSystem.disableBlend();
     }
 }

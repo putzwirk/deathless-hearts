@@ -1,9 +1,9 @@
 package com.putzwirk.deathless_hearts;
 
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
@@ -26,15 +26,15 @@ class HeartsSavedDataTest {
 
         CompoundTag tag = data.save(new CompoundTag(), null);
 
-        ListTag list = tag.getList("players", Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty("players");
         assertEquals(1, list.size());
-        CompoundTag row = list.getCompound(0);
-        assertTrue(row.hasUUID("id"));
-        assertEquals(PLAYER_ID, row.getUUID("id"));
-        assertEquals(7, row.getInt("bonus"));
-        assertEquals(12_345_678_901L, row.getLong("ticks"));
-        assertEquals(123_456_789L, row.getLong("wasd"));
-        assertEquals(123_456_999L, row.getLong("pend"));
+        CompoundTag row = list.getCompoundOrEmpty(0);
+        assertTrue(row.getIntArray("id").isPresent());
+        assertEquals(PLAYER_ID, UUIDUtil.uuidFromIntArray(row.getIntArray("id").orElseThrow()));
+        assertEquals(7, row.getIntOr("bonus", 0));
+        assertEquals(12_345_678_901L, row.getLongOr("ticks", 0L));
+        assertEquals(123_456_789L, row.getLongOr("wasd", 0L));
+        assertEquals(123_456_999L, row.getLongOr("pend", 0L));
 
         HeartsSavedData loaded = load(tag);
         HeartsSavedData.Entry restored = loaded.get(PLAYER_ID);
@@ -53,7 +53,7 @@ class HeartsSavedDataTest {
         missingId.putLong("ticks", 99L);
         list.add(missingId);
         CompoundTag valid = new CompoundTag();
-        valid.putUUID("id", PLAYER_ID);
+        valid.putIntArray("id", UUIDUtil.uuidToIntArray(PLAYER_ID));
         valid.putInt("bonus", 3);
         valid.putLong("ticks", 42L);
         valid.putLong("wasd", 1000L);
@@ -69,7 +69,7 @@ class HeartsSavedDataTest {
         assertEquals(1000L, entry.lastWasdTick);
         assertEquals(2000L, entry.pendingBonusTick);
         CompoundTag resaved = loaded.save(new CompoundTag(), null);
-        assertEquals(1, resaved.getList("players", Tag.TAG_COMPOUND).size());
+        assertEquals(1, resaved.getListOrEmpty("players").size());
     }
 
     @Test
@@ -78,14 +78,14 @@ class HeartsSavedDataTest {
         CompoundTag tag = new CompoundTag();
         ListTag list = new ListTag();
         CompoundTag full = new CompoundTag();
-        full.putUUID("id", PLAYER_ID);
+        full.putIntArray("id", UUIDUtil.uuidToIntArray(PLAYER_ID));
         full.putInt("bonus", 4);
         full.putLong("ticks", 999L);
         full.putLong("wasd", 1234L);
         full.putLong("pend", 5678L);
         list.add(full);
         CompoundTag minimal = new CompoundTag();
-        minimal.putUUID("id", secondId);
+        minimal.putIntArray("id", UUIDUtil.uuidToIntArray(secondId));
         list.add(minimal);
         tag.put("players", list);
 
@@ -114,7 +114,7 @@ class HeartsSavedDataTest {
         CompoundTag tag = new CompoundTag();
         ListTag list = new ListTag();
         CompoundTag row = new CompoundTag();
-        row.putUUID("id", PLAYER_ID);
+        row.putIntArray("id", UUIDUtil.uuidToIntArray(PLAYER_ID));
         row.putInt("bonus", 4);
         row.putLong("ticks", 77L);
         row.putLong("wasd", 1_700_000_000_123L);

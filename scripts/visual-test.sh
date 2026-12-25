@@ -6,7 +6,7 @@ cd "$ROOT"
 
 if [[ -z "${JAVA_HOME:-}" || ! -x "${JAVA_HOME}/bin/java" ]]; then
     JAVA_HOME=""
-    for candidate in "$HOME/.jdks"/jdk-21* /usr/lib/jvm/java-21-* /usr/lib/jvm/temurin-21*; do
+    for candidate in "$HOME/.jdks"/jdk-25* "$HOME/.jdks"/jdk-21* /usr/lib/jvm/java-25-* /usr/lib/jvm/java-21-* /usr/lib/jvm/temurin-25* /usr/lib/jvm/temurin-21*; do
         if [[ -x "$candidate/bin/java" ]]; then
             JAVA_HOME="$candidate"
             break
@@ -14,7 +14,7 @@ if [[ -z "${JAVA_HOME:-}" || ! -x "${JAVA_HOME}/bin/java" ]]; then
     done
 fi
 if [[ -z "${JAVA_HOME:-}" || ! -x "$JAVA_HOME/bin/java" ]]; then
-    echo "[visual-test] Set JAVA_HOME to a JDK 21 installation" >&2
+    echo "[visual-test] Set JAVA_HOME to a JDK 25 installation" >&2
     exit 2
 fi
 export JAVA_HOME
@@ -48,6 +48,17 @@ for loader in "${LOADERS[@]}"; do
     timeout_flag="$out/.timed-out"
     task=":$loader:runClient"
     props="-Ddeathless_hearts.visualTest=1 -Ddeathless_hearts.visualTest.out=$out -Ddeathless_hearts.visualTest.loader=$loader -Ddeathless_hearts.visualTest.timeoutMs=$CLIENT_TIMEOUT_MS"
+
+    if [[ "$loader" == "neoforge" ]]; then
+        fml_dir="$ROOT/neoforge/runs/client/config"
+        fml_config="$fml_dir/fml.toml"
+        mkdir -p "$fml_dir"
+        if [[ -f "$fml_config" ]]; then
+            sed -i 's/^earlyWindowControl = true$/earlyWindowControl = false/' "$fml_config"
+        else
+            printf 'earlyWindowControl = false\n' > "$fml_config"
+        fi
+    fi
 
     echo "[visual-test] $loader: running $task"
     setsid env JAVA_TOOL_OPTIONS="$props" "$ROOT/gradlew" "$task" --offline --no-daemon --console=plain >"$gradle_log" 2>&1 &
