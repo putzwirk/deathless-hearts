@@ -25,18 +25,6 @@ minecraft {
     mappings = "snapshot_20171003"
 }
 
-dependencies {
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.8.2'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.8.2'
-}
-
-test {
-    useJUnitPlatform()
-}
-
-sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
-sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
-
 processResources {
     inputs.property 'version', project.version
     inputs.property 'mcversion', minecraft_version
