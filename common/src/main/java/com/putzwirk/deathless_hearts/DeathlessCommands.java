@@ -2,6 +2,7 @@ package com.putzwirk.deathless_hearts;
 
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
@@ -15,7 +16,7 @@ public final class DeathlessCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("deathless")
-                .requires(source -> source.hasPermission(2))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("grant")
                         .then(Commands.argument("target", EntityArgument.player())
                                 .executes(context -> grant(context.getSource(), EntityArgument.getPlayer(context, "target")))))
@@ -26,7 +27,7 @@ public final class DeathlessCommands {
     }
 
     private static int grant(CommandSourceStack source, ServerPlayer player) {
-        String playerName = player.getGameProfile().getName();
+        String playerName = player.getGameProfile().name();
         DeathlessHeartsLogic.GrantResult result = DeathlessHeartsLogic.grantBonus(player);
         if (result == DeathlessHeartsLogic.GrantResult.GRANTED) {
             source.sendSuccess(() -> Component.translatable("message.deathless_hearts.grant", playerName), true);
